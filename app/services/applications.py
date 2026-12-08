@@ -1,9 +1,11 @@
 """Валидация и сохранение демонстрационных заявок."""
 from __future__ import annotations
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import Application, Tour
+from app.models.application import STATUS_APPROVED, STATUS_NEW
 
 NAME_MIN_LEN = 2
 NAME_MAX_LEN = 100
@@ -52,3 +54,15 @@ def create_application(
     session.add(application)
     session.flush()
     return application
+
+
+def find_active_application(session: Session, telegram_user_id: int | None, tour_id: int) -> Application | None:
+    """Заявка этого человека на этот тур, которая ждёт решения или уже одобрена (защита от дублей)."""
+    if telegram_user_id is None:
+        return None
+    return session.scalar(
+        select(Application)
+        .where(Application.telegram_user_id == telegram_user_id, Application.tour_id == tour_id,
+               Application.status.in_((STATUS_NEW, STATUS_APPROVED)))
+        .order_by(Application.id)
+    )

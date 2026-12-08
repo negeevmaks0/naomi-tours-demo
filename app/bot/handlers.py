@@ -1,7 +1,10 @@
 """Обработчики Telegram-бота: deep link /start <tour_code> и сбор демо-заявки."""
 from __future__ import annotations
 
+import asyncio
 import logging
+from collections import defaultdict
+from datetime import datetime, timezone
 from html import escape
 
 from aiogram import Bot, F, Router
@@ -34,6 +37,7 @@ from app.services import tours as tour_service
 from app.services.applications import (
     ApplicationValidationError,
     create_application,
+    find_active_application,
     normalize_comment,
     normalize_name,
 )
@@ -48,6 +52,8 @@ SKIP_COMMENT = "comment:skip"
 CONFIRM = "app:confirm"
 CANCEL = "app:cancel"
 CAPTION_LIMIT = 1024  # ограничение Telegram на подпись к фото
+# Отправка заявки одним человеком — по очереди: двойное нажатие «Отправить» не создаст две заявки.
+_user_locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
 class ApplicationForm(StatesGroup):
@@ -227,6 +233,13 @@ async def apply_start(callback: CallbackQuery, state: FSMContext, settings: Sett
                                       reply_markup=catalog_keyboard(settings))
         return
     await state.clear()
+    user_id = callback.from_user.id if callback.from_user else None
+    with session_scope() as session:
+        existing = find_active_application(session, user_id, lookup.tour.id)
+    if existing is not None:
+        await callback.message.answer(texts.already_applied(existing, lookup.tour),
+                                      reply_markup=catalog_keyboard(settings))
+        return
     await state.update_data(tour_id=lookup.tour.id)
     await state.set_state(ApplicationForm.name)
     await callback.message.answer(texts.ask_name(), reply_markup=name_keyboard(callback.from_user))
@@ -270,24 +283,31 @@ async def confirm_application(callback: CallbackQuery, state: FSMContext, bot: B
                               settings: Settings) -> None:
     await callback.answer()
     await _drop_buttons(callback.message)
-    data = await state.get_data()
     user = callback.from_user
-    with session_scope() as session:
-        tour = session.get(Tour, data.get("tour_id", 0))
-        if tour is None or not tour.is_public(tour_service.current_date()):
-            await state.clear()
-            await callback.message.answer(texts.session_expired(settings.site_is_public),
-                                          reply_markup=catalog_keyboard(settings))
-            return
-        application = create_application(
-            session,
-            tour,
-            name=data["name"],
-            comment=data.get("comment", ""),
-            telegram_user_id=user.id if user else None,
-            telegram_username=user.username if user else None,
-        )
-    await state.clear()
+    async with _user_locks[user.id if user else 0]:
+        data = await state.get_data()
+        with session_scope() as session:
+            tour = session.get(Tour, data.get("tour_id", 0))
+            if tour is None or "name" not in data or not tour.is_public(tour_service.current_date()):
+                await state.clear()
+                await callback.message.answer(texts.session_expired(settings.site_is_public),
+                                              reply_markup=catalog_keyboard(settings))
+                return
+            existing = find_active_application(session, user.id if user else None, tour.id)
+            if existing is not None:
+                await state.clear()
+                await callback.message.answer(texts.already_applied(existing, tour),
+                                              reply_markup=catalog_keyboard(settings))
+                return
+            application = create_application(
+                session,
+                tour,
+                name=data["name"],
+                comment=data.get("comment", ""),
+                telegram_user_id=user.id if user else None,
+                telegram_username=user.username if user else None,
+            )
+        await state.clear()
     logger.info("Demo application %s saved for tour %s", application.id, tour.tour_code)
     notified = await notify_admin(bot, settings, application, tour)
     await callback.message.answer(
@@ -327,6 +347,16 @@ async def bot_membership_changed(event: ChatMemberUpdated) -> None:
             logger.info("Bot removed from group %s", event.chat.id)
 
 
+def _mark_joined(user_id: int) -> None:
+    """Отмечает в одобренных заявках человека, что он вступил в группу (видно в админке)."""
+    with session_scope() as session:
+        for application in session.scalars(select(Application).where(
+                Application.telegram_user_id == user_id, Application.status == STATUS_APPROVED,
+                Application.joined_at.is_(None))):
+            application.joined_at = datetime.now(timezone.utc)
+    logger.info("Join request approved")
+
+
 def approved_tours_for(user_id: int) -> list[Tour]:
     with session_scope() as session:
         return list(session.scalars(
@@ -348,6 +378,7 @@ async def join_request(request: ChatJoinRequest, bot: Bot) -> None:
         logger.info("Join request declined: no approved application")
         return
     await request.approve()
+    _mark_joined(request.from_user.id)
     lines = ["👋 Добро пожаловать в группу участников!"]
     for tour in tours:
         link = telegram_group.topic_link(group.chat_id, tour.forum_topic_id)

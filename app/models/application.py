@@ -36,5 +36,7 @@ class Application(Base):
     invite_link: Mapped[str | None] = mapped_column(String(200), nullable=True)
     # Сообщение для владельца, если приглашение отправить не удалось (человек не писал боту и т.п.).
     invite_error: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    # Когда бот впустил человека в демо-группу по приглашению (None — ещё не вступил).
+    joined_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     tour: Mapped[Tour] = relationship()

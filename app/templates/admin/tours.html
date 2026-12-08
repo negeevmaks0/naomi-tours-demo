@@ -24,10 +24,16 @@
 <p class="admin-empty">Актуальных туров нет.</p>
 {% endif %}
 
-{% if past %}
+{% if running %}
+<h2 class="admin-h2">Идут сейчас</h2>
+<p class="admin-hint">Заявки на эти туры больше не принимаются, с сайта они сняты.</p>
+<div class="admin-table">{% for tour in running %}{{ tour_row(tour) }}{% endfor %}</div>
+{% endif %}
+
+{% if finished %}
 <details class="admin-past">
-  <summary>Прошедшие и начавшиеся ({{ past|length }})</summary>
-  <div class="admin-table">{% for tour in past %}{{ tour_row(tour) }}{% endfor %}</div>
+  <summary>Завершённые ({{ finished|length }})</summary>
+  <div class="admin-table">{% for tour in finished %}{{ tour_row(tour) }}{% endfor %}</div>
 </details>
 {% endif %}
 

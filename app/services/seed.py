@@ -65,6 +65,7 @@ _ADDED_COLUMNS = {
         "decided_at": "DATETIME",
         "invite_link": "VARCHAR(200)",
         "invite_error": "VARCHAR(300)",
+        "joined_at": "DATETIME",
     },
 }
 

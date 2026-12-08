@@ -14,3 +14,6 @@ data/*.db-journal
 .claude/
 design/hero-options.jpg
 design/bot/preview.jpg
+data/backups/
+backups/
+OPERATIONS.local.md

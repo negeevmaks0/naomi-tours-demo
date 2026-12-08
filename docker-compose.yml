@@ -1,11 +1,20 @@
-# Naomi Tours на сервере: сайт с админкой (web) и Telegram-бот (bot), общая база SQLite.
-# Секреты — в .env рядом с этим файлом (не в Git). Запуск: docker compose up -d --build
+# Naomi Tours на сервере: сайт с админкой (web), Telegram-бот (bot), резервные копии (backup).
+# Общая база SQLite. Секреты — в .env рядом с этим файлом (не в Git). Запуск: docker compose up -d --build
+x-logging: &logging
+  # Логи не растут бесконечно: до 3 файлов по 10 МБ на контейнер.
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 x-common: &common
   build: .
   env_file: .env
   restart: unless-stopped
+  logging: *logging
   environment:
     DATABASE_URL: sqlite:////app/data/db/naomi_tours.db
+    TZ: Europe/Berlin
   volumes:
     - ./db:/app/data/db
     - ./uploads:/app/app/static/images/uploads
@@ -16,8 +25,10 @@ services:
     command: >
       uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000
       --proxy-headers --forwarded-allow-ips="*"
+    # Этот блок целиком заменяет общий environment, поэтому DATABASE_URL и TZ повторены.
     environment:
       DATABASE_URL: sqlite:////app/data/db/naomi_tours.db
+      TZ: Europe/Berlin
       # Админка открывается за общим шлюзом по пути /naomi/.
       SITE_BASE_PATH: /naomi
       SITE_REPO_DIR: /site-repo
@@ -38,3 +49,11 @@ services:
   bot:
     <<: *common
     command: python -m app.bot
+
+  backup:
+    <<: *common
+    # Ежедневно в 02:30 — проверенная копия базы в ./backups, хранятся последние 14.
+    command: python -m app.backup --daily --dir /app/data/backups
+    volumes:
+      - ./db:/app/data/db
+      - ./backups:/app/data/backups

@@ -157,9 +157,50 @@ def test_static_export(tmp_path, settings, monkeypatch):
                  "about/index.html", "404.html", "tours/georgia_2027_03/index.html",
                  "tours/lisbon_2027_01/index.html"]:
         assert page in written and (out / page).exists(), page
-    assert not (out / "tours/burgundy_2026_11").exists()  # завершившийся тур не публикуется
+    # Начавшийся тур (21.11.2026 Бургундия 2026 идёт) не в каталоге, но по старой ссылке — понятная
+    # страница, а не общая 404.
+    closed_page = (out / "tours/burgundy_2026_11/index.html").read_text(encoding="utf-8")
+    assert "Тур уже идёт" in closed_page
+    assert "burgundy_2026_11" not in (out / "tours/index.html").read_text(encoding="utf-8")
     assert (out / "static/css/style.css").exists() and (out / ".nojekyll").exists()
     catalog = (out / "tours/index.html").read_text(encoding="utf-8")
     assert 'href="/naomi-tours-demo/tours/georgia_2027_03"' in catalog
     assert 'data-url="/naomi-tours-demo/tours/latest/"' in catalog
     assert "Страница не найдена" in (out / "404.html").read_text(encoding="utf-8")
+
+
+
+def test_started_and_finished_tour_pages(client, monkeypatch):
+    from datetime import date
+    from app.services import tours as tour_service
+    monkeypatch.setattr(tour_service, "current_date", lambda: date(2027, 3, 22))  # Грузия идёт
+    running = client.get("/tours/georgia_2027_03")
+    assert running.status_code == 404 and "Тур уже идёт" in running.text
+    finished = client.get("/tours/andalusia_2027_03")
+    assert finished.status_code == 404 and "Тур завершился" in finished.text
+
+
+def test_og_tags_and_favicon(client):
+    html = client.get("/tours/andalusia_2027_03").text
+    assert 'property="og:title" content="Авиа — Южная Испания (Андалусия) — Naomi Tours"' in html
+    assert 'property="og:image" content="http://testserver/static/images/andalusia.jpg"' in html
+    assert 'name="description"' in html and "favicon.svg" in html
+    assert client.get("/static/favicon.svg").status_code == 200
+
+
+def test_route_not_repeated_when_subtitle_lists_it(client):
+    assert 'class="route"' not in client.get("/tours/georgia_2027_03").text  # маршрут = подзаголовок
+    assert 'class="route"' in client.get("/tours/andalusia_2027_03").text  # в бейджах есть Сетениль
+
+
+def test_no_internal_notes_on_public_pages(client):
+    for path in ["/", "/tours", "/tours/lisbon_2027_01", "/tours/georgia_2027_03"]:
+        assert "более ранней публикации" not in client.get(path).text
+    assert "lisbon_2027_01" not in client.get("/tours").text
+
+
+def test_next_trip_prefers_tour_with_photo(client):
+    import re
+    html = client.get("/").text
+    title = re.search(r'class="next-trip-title">([^<]+)<', html).group(1)
+    assert title == "Авиа — Южная Испания (Андалусия)"  # ближайший тур с фото

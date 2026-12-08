@@ -14,8 +14,7 @@
         <a class="btn btn-glass btn-lg" href="{{ base }}/how">Как записаться</a>
       </div>
     </div>
-    {% if tours %}
-    {% set next_tour = tours[0] %}
+    {% if next_tour %}
     <a class="next-trip" href="{{ base }}/tours/{{ next_tour.tour_code }}">
       <span class="next-trip-label">Ближайший выезд</span>
       <b class="next-trip-title">{{ next_tour.title }}</b>

@@ -32,6 +32,15 @@ def destination_hue(destination: str) -> int:
 templates.env.globals["format_date_range"] = tour_service.format_date_range
 templates.env.globals["destination_hue"] = destination_hue
 
+
+def route_in_subtitle(tour) -> bool:
+    """Маршрут уже перечислен в подзаголовке — бейджи маршрута были бы повтором."""
+    subtitle = (tour.subtitle or "").lower()
+    return bool(subtitle) and all(point.lower() in subtitle for point in tour.route)
+
+
+templates.env.globals["route_in_subtitle"] = route_in_subtitle
+
 router = APIRouter()
 
 HOME_TOURS_LIMIT = 3
@@ -51,8 +60,15 @@ def configure_templates(settings: Settings) -> None:
             return f"{base}/tours/latest/" if sort == "latest" else f"{base}/tours/"
         return f"{base}/tours?sort=latest" if sort == "latest" else f"{base}/tours"
 
+    def public_static_url(path: str) -> str | None:
+        """Абсолютная ссылка на файл для превью в мессенджерах; None, если сайт открыт только локально."""
+        if not settings.site_is_public:
+            return None
+        return f"{settings.site_base_url.rstrip('/')}/static/{path}"
+
     templates.env.globals.update(
         base=base, static_url=static_url, sort_url=sort_url, organizer=_organizer(settings),
+        public_static_url=public_static_url,
     )
 
 
@@ -63,7 +79,7 @@ def _organizer(settings: Settings) -> dict | None:
 
 
 def render_not_found(request: Request, kind: str = "page"):
-    """kind: page — неизвестный адрес, tour — неизвестный тур, finished — тур начался/завершился."""
+    """kind: page — неизвестный адрес, tour — неизвестный тур, started — тур идёт, finished — завершился."""
     return templates.TemplateResponse(request, "not_found.html", {"kind": kind}, status_code=404)
 
 
@@ -94,7 +110,9 @@ def home(
         request,
         "index.html",
         {"tours": tours[:HOME_TOURS_LIMIT], "total": len(tours), "active": "home",
-         "hero_image": HOME_HERO},
+         "hero_image": HOME_HERO,
+         # «Ближайший выезд» — ближайший тур с фото: карточка без фото в первом экране выглядит пустой.
+         "next_tour": next((t for t in tours if t.image), tours[0] if tours else None)},
     )
 
 
@@ -127,8 +145,10 @@ def tour_detail(
 ):
     lookup = tour_service.find_public_tour(session, tour_code, today)
     if lookup.status is not tour_service.LookupStatus.OK:
-        finished = lookup.status is tour_service.LookupStatus.UNAVAILABLE
-        return render_not_found(request, "finished" if finished else "tour")
+        if lookup.status is tour_service.LookupStatus.UNAVAILABLE:
+            kind = "finished" if lookup.tour.is_finished(today) else "started"
+            return render_not_found(request, kind)
+        return render_not_found(request, "tour")
     tour = lookup.tour
     start_link = tour_service.build_start_link(settings.bot_username, tour.tour_code)
     return templates.TemplateResponse(

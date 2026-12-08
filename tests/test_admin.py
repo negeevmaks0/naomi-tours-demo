@@ -37,6 +37,10 @@ class FakeBot:
         self.calls.append(("photo", chat_id, kwargs.get("caption")))
         return SimpleNamespace(message_id=102)
 
+    async def edit_forum_topic(self, chat_id, message_thread_id, name):
+        self.calls.append(("rename", chat_id, name))
+        return True
+
     async def create_forum_topic(self, chat_id, name):
         self.calls.append(("topic", chat_id, name))
         return SimpleNamespace(message_thread_id=77)
@@ -360,3 +364,194 @@ def test_unknown_transport_rejected_for_new_tour(admin_client):
     login(admin_client)
     page = admin_client.post("/admin/tours/new", data={**TOUR_FORM, "transport": "Корабль"})
     assert page.status_code == 400 and "Выберите транспорт" in page.text
+
+
+# ---------- эксплуатационная готовность ----------
+
+def _tour_id(code):
+    with session_scope() as session:
+        return session.scalar(select(Tour.id).where(Tour.tour_code == code))
+
+
+def test_admin_without_bot_token_gives_clear_messages(admin_settings, monkeypatch):
+    """W4: без BOT_TOKEN — понятные сообщения вместо 500, данные сохраняются."""
+    monkeypatch.setattr(publisher, "publish_in_background", lambda settings: False)
+    no_token = replace(admin_settings, bot_token="")
+    with TestClient(create_app(no_token)) as client:
+        login(client)
+        connect_group()
+        app_id = add_application()
+        page = client.post(f"/admin/applications/{app_id}/approve")
+        assert page.status_code == 200 and "Бот не настроен" in page.text
+        with session_scope() as session:
+            assert session.get(Application, app_id).status == "new"
+        assert "Тур сохранён" in client.post("/admin/tours/new", data=TOUR_FORM).text
+        rejected = client.post(f"/admin/applications/{app_id}/reject")
+        assert "Заявка отклонена" in rejected.text and "бот не настроен" in rejected.text
+
+
+def test_foreign_origin_post_rejected(admin_client):
+    login(admin_client)
+    app_id = add_application()
+    response = admin_client.post(f"/admin/applications/{app_id}/reject",
+                                 headers={"origin": "https://evil.example"})
+    assert response.status_code == 403
+    with session_scope() as session:
+        assert session.get(Application, app_id).status == "new"
+
+
+def test_x_real_ip_trusted_only_from_gateway():
+    def request(client_host, real_ip):
+        return SimpleNamespace(client=SimpleNamespace(host=client_host), headers={"x-real-ip": real_ip})
+    assert admin._client_ip(request("172.18.0.5", "203.0.113.9")) == "203.0.113.9"  # общий шлюз
+    assert admin._client_ip(request("198.51.100.7", "1.2.3.4")) == "198.51.100.7"  # подделка в обход
+
+
+def test_approve_started_tour_needs_explicit_confirm(admin_client, fake_bot, monkeypatch):
+    from datetime import date
+    from app.services import tours as tour_service
+    login(admin_client)
+    connect_group()
+    app_id = add_application()
+    monkeypatch.setattr(tour_service, "current_date", lambda: date(2027, 3, 21))  # Грузия идёт
+    page = admin_client.get("/admin/applications").text
+    assert "Тур уже начался" in page and "Одобрить всё равно" in page
+    first = admin_client.post(f"/admin/applications/{app_id}/approve")
+    assert "Одобрить всё равно" in first.text and fake_bot.calls == []
+    admin_client.post(f"/admin/applications/{app_id}/approve", data={"confirm": "1"})
+    with session_scope() as session:
+        assert session.get(Application, app_id).status == "approved"
+
+
+class BlockedUserBot(FakeBot):
+    async def send_message(self, chat_id, text, **kwargs):
+        from aiogram.exceptions import TelegramForbiddenError
+        raise TelegramForbiddenError(method=None, message="Forbidden: bot was blocked by the user")
+
+
+def test_failed_delivery_keeps_status_and_reuses_link(admin_settings, monkeypatch):
+    monkeypatch.setattr(publisher, "publish_in_background", lambda settings: False)
+    app = create_app(admin_settings)
+    bots = [BlockedUserBot(), FakeBot()]
+
+    async def bot_override():
+        yield bots[0]
+
+    app.dependency_overrides[admin.get_bot] = bot_override
+    with TestClient(app) as client:
+        login(client)
+        connect_group()
+        app_id = add_application()
+        page = client.post(f"/admin/applications/{app_id}/approve")
+        assert "заблокировал бота" in page.text
+        with session_scope() as session:
+            stored = session.get(Application, app_id)
+            assert stored.status == "new" and stored.invite_link == "https://t.me/+testInvite"
+        bots[0] = bots[1]
+        client.post(f"/admin/applications/{app_id}/approve")
+    assert "invite" not in bots[1].kinds()  # вторая попытка — та же ссылка, новая не создаётся
+    with session_scope() as session:
+        assert session.get(Application, app_id).status == "approved"
+
+
+def test_resend_invite_until_joined(admin_client, fake_bot):
+    login(admin_client)
+    connect_group()
+    app_id = add_application(status="approved")
+    with session_scope() as session:
+        session.get(Application, app_id).invite_link = "https://t.me/+old"
+    page = admin_client.get("/admin/applications").text
+    assert "ещё не вступил" in page and "Отправить приглашение ещё раз" in page
+    assert "Приглашение отправлено ещё раз" in admin_client.post(f"/admin/applications/{app_id}/resend").text
+    assert fake_bot.kinds() == ["message"]
+    asyncio.run(handlers.join_request(join_request_event(555), SimpleNamespace(send_message=AsyncMock())))
+    page = admin_client.get("/admin/applications").text
+    assert "В группе" in page and "Отправить приглашение ещё раз" not in page
+
+
+def test_edit_keeps_fields_not_in_form(admin_client):
+    login(admin_client)
+    tour_id = _tour_id("andalusia_2027_03")
+    with session_scope() as session:
+        before = session.get(Tour, tour_id)
+        kept = (before.prices, before.logistics, before.route, before.notes, before.image)
+    form = {**TOUR_FORM, "title": before.title, "destination": "Испания", "start_date": "2027-03-04",
+            "end_date": "2027-03-07", "transport": "Авиа (Ryanair)"}
+    admin_client.post(f"/admin/tours/{tour_id}/edit", data=form)
+    with session_scope() as session:
+        after = session.get(Tour, tour_id)
+        assert (after.prices, after.logistics, after.route, after.notes, after.image) == kept
+
+
+def test_topic_renamed_when_dates_change(admin_client, fake_bot):
+    login(admin_client)
+    connect_group()
+    tour_id = _tour_id("lloret_2027_06")
+    with session_scope() as session:
+        session.get(Tour, tour_id).forum_topic_id = 55
+    fake_bot.calls.clear()
+    base_form = {**TOUR_FORM, "title": "Испания на море", "destination": "Испания", "transport": "Автобус",
+                 "start_date": "2027-06-28", "end_date": "2027-07-08"}
+    admin_client.post(f"/admin/tours/{tour_id}/edit", data=base_form)
+    fake_bot.calls.clear()
+    admin_client.post(f"/admin/tours/{tour_id}/edit", data=base_form)  # без изменений — без запросов
+    assert fake_bot.calls == []
+    admin_client.post(f"/admin/tours/{tour_id}/edit", data={**base_form, "end_date": "2027-07-09"})
+    assert [c[0] for c in fake_bot.calls] == ["rename"] and "9 июля" in fake_bot.calls[0][2]
+
+
+def test_announce_when_hidden_tour_is_published_not_on_regular_edit(admin_client, fake_bot):
+    login(admin_client)
+    connect_group()
+    fake_bot.calls.clear()
+    hidden = {**TOUR_FORM}
+    hidden.pop("listed")
+    admin_client.post("/admin/tours/new", data=hidden)  # скрытый — ни темы, ни анонса
+    assert fake_bot.calls == []
+    tour_id = _tour_id("frantsiya_2027_12")
+    admin_client.post(f"/admin/tours/{tour_id}/edit", data=TOUR_FORM)  # открыли — тема и анонс
+    assert sorted(fake_bot.kinds()) == ["message", "topic"]
+    fake_bot.calls.clear()
+    admin_client.post(f"/admin/tours/{tour_id}/edit", data={**TOUR_FORM, "price_label": "209 €"})
+    assert fake_bot.calls == []  # правка видимого тура анонс не повторяет
+
+
+def test_tours_page_separates_running_and_finished(admin_client, monkeypatch):
+    from datetime import date
+    from app.services import tours as tour_service
+    login(admin_client)
+    monkeypatch.setattr(tour_service, "current_date", lambda: date(2027, 3, 22))
+    page = admin_client.get("/admin/tours").text
+    running = page.split("Идут сейчас")[1].split("Завершённые")[0]
+    assert "Грузия — авиатур" in running
+    finished = page.split("Завершённые")[1]
+    assert "Южная Испания" in finished
+
+
+# ---------- бот: дубли ----------
+
+def test_bot_does_not_create_duplicate_application(db, settings):
+    from tests.test_bot import make_callback, make_message, make_state, last_text, run as run_bot
+    add_application(tour_code="georgia_2027_03", user_id=555, status="new")
+    callback = make_callback(f"apply:{_tour_id('georgia_2027_03')}")
+    state = make_state()
+    run_bot(handlers.apply_start(callback, state, settings))
+    assert "уже оставили заявку" in last_text(callback.message)
+    assert run_bot(state.get_state()) is None
+
+
+def test_double_confirm_creates_single_application(db, settings):
+    from tests.test_bot import make_callback, make_message, make_state
+    state = make_state()
+
+    async def flow():
+        await handlers.apply_start(make_callback(f"apply:{_tour_id('lloret_2027_06')}"), state, settings)
+        await handlers.process_name(make_message("Анна"), state)
+        await handlers.skip_comment(make_callback(handlers.SKIP_COMMENT), state, settings)
+        bot = SimpleNamespace(send_message=AsyncMock())
+        await asyncio.gather(handlers.confirm_application(make_callback(handlers.CONFIRM), state, bot, settings),
+                             handlers.confirm_application(make_callback(handlers.CONFIRM), state, bot, settings))
+
+    asyncio.run(flow())
+    with session_scope() as session:
+        assert len(list(session.scalars(select(Application)))) == 1

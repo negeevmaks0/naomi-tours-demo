@@ -86,20 +86,38 @@ def invite_text(tour: Tour) -> str:
     )
 
 
-async def send_invite(bot: Bot, chat_id: int, application: Application, tour: Tour) -> str:
-    """Создаёт личную ссылку «с одобрением» и присылает её автору заявки. Возвращает ссылку."""
-    if not application.telegram_user_id:
-        raise InviteError("У заявки нет Telegram ID — некому отправить приглашение.")
+async def create_invite_link(bot: Bot, chat_id: int, application: Application) -> str:
+    """Личная ссылка «с одобрением»: бот впустит только человека с одобренной заявкой."""
     invite = await bot.create_chat_invite_link(
         chat_id, name=f"Заявка №{application.id}"[:32], creates_join_request=True,
     )
+    return invite.invite_link
+
+
+async def deliver_invite(bot: Bot, application: Application, tour: Tour, link: str) -> None:
+    """Присылает автору заявки уже созданную ссылку. InviteError — понятная причина неудачи."""
+    if not application.telegram_user_id:
+        raise InviteError("У заявки нет Telegram ID — некому отправить приглашение.")
     markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(text="👥 Вступить в группу",
-                                                                         url=invite.invite_link)]])
+                                                                         url=link)]])
     try:
         await bot.send_message(application.telegram_user_id, invite_text(tour), reply_markup=markup)
     except TelegramForbiddenError as exc:
-        raise InviteError("Человек заблокировал бота — приглашение не доставлено.") from exc
-    return invite.invite_link
+        raise InviteError("Человек заблокировал бота — приглашение не доставлено.", link) from exc
+
+
+async def send_invite(bot: Bot, chat_id: int, application: Application, tour: Tour) -> str:
+    """Создаёт ссылку и присылает её автору заявки. Возвращает ссылку."""
+    if not application.telegram_user_id:
+        raise InviteError("У заявки нет Telegram ID — некому отправить приглашение.")
+    link = await create_invite_link(bot, chat_id, application)
+    await deliver_invite(bot, application, tour, link)
+    return link
+
+
+async def rename_tour_topic(bot: Bot, chat_id: int, tour: Tour) -> None:
+    """После смены названия или дат тура тема в группе получает новое название."""
+    await bot.edit_forum_topic(chat_id, tour.forum_topic_id, name=topic_name(tour))
 
 
 async def send_rejection(bot: Bot, application: Application, tour: Tour) -> None:
@@ -115,4 +133,11 @@ async def send_rejection(bot: Bot, application: Application, tour: Tour) -> None
 
 
 class InviteError(Exception):
-    """Понятная владельцу причина, по которой приглашение не отправлено."""
+    """Понятная владельцу причина, по которой приглашение не отправлено.
+
+    link — ссылка, если её успели создать (чтобы отправить повторно, а не плодить новые).
+    """
+
+    def __init__(self, message: str, link: str | None = None):
+        super().__init__(message)
+        self.link = link

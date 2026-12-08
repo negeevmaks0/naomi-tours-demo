@@ -5,11 +5,12 @@
 """
 from __future__ import annotations
 
+import asyncio
 import logging
 import subprocess
 import sys
 import threading
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from app.config import PROJECT_ROOT, Settings
@@ -79,3 +80,26 @@ def last_status() -> tuple[str, str] | None:
         return None
     stamp, status = raw.split("|", 1)
     return stamp, status
+
+
+# ---------- ежедневная пересборка ----------
+# Каталог на Pages — снимок на момент сборки. Раз в сутки сайт пересобирается, чтобы начавшиеся
+# туры сами исчезали из каталога, даже если в админке ничего не меняли.
+DAILY_PUBLISH_TIME = (3, 20)  # 03:20 по времени сервера (TZ=Europe/Berlin в контейнере)
+
+
+def seconds_until_daily_run(now: datetime, at: tuple[int, int] = DAILY_PUBLISH_TIME) -> float:
+    target = now.replace(hour=at[0], minute=at[1], second=0, microsecond=0)
+    if target <= now:
+        target += timedelta(days=1)
+    return (target - now).total_seconds()
+
+
+async def daily_publish_loop(settings: Settings) -> None:
+    """Работает, пока жив веб-процесс. Ошибка одной публикации не останавливает следующие."""
+    while True:
+        await asyncio.sleep(seconds_until_daily_run(datetime.now()))
+        try:
+            await asyncio.to_thread(publish_now, settings)
+        except Exception:  # noqa: BLE001 — сбой публикации не должен останавливать расписание
+            logger.exception("Daily site publish crashed")

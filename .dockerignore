@@ -9,3 +9,5 @@ data/*.db
 docs
 design
 tests
+data/backups
+backups

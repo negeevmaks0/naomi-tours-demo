@@ -1,16 +1,20 @@
 """Админ-панель: вход по паролю, заявки (одобрить/отклонить), туры (добавить/изменить), группа."""
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import hmac
+import ipaddress
 import logging
 import time
 from collections import defaultdict, deque
 from collections.abc import AsyncIterator
 from datetime import datetime, timezone
+from urllib.parse import urlsplit
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError
+from aiogram.utils.token import TokenValidationError
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlalchemy import select
@@ -31,20 +35,30 @@ SESSION_SECONDS = 12 * 3600
 LOGIN_WINDOW_SECONDS = 15 * 60
 LOGIN_MAX_FAILURES = 5
 _failures: dict[str, deque] = defaultdict(deque)
+# Одно действие над заявкой или туром за раз: двойное нажатие не отправит два приглашения.
+_action_locks: dict[str, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 # Короткие сообщения после действий (ключ передаётся в адресе, текст — только отсюда).
 NOTICES = {
     "approved": ("ok", "Заявка одобрена — приглашение отправлено."),
     "rejected": ("ok", "Заявка отклонена."),
+    "rejected_no_bot": ("ok", "Заявка отклонена. Сообщение человеку не отправлено: бот не настроен."),
     "invite_failed": ("error", "Приглашение не отправлено. Причина — в карточке заявки."),
+    "invite_resent": ("ok", "Приглашение отправлено ещё раз."),
     "need_group": ("error", "Сначала подключите группу (вверху страницы)."),
+    "no_bot": ("error", "Бот не настроен (нет BOT_TOKEN) — действие в Telegram невозможно."),
+    "tour_started_confirm": ("error", "Тур уже начался или завершился. Если всё равно нужно одобрить — нажмите «Одобрить всё равно»."),
     "group_connected": ("ok", "Группа подключена."),
+    "group_connected_no_bot": ("error", "Группа подключена, но темы не созданы: бот не настроен (нет BOT_TOKEN)."),
     "group_not_forum": ("error", "В группе не включены «Темы». Включите их в настройках группы и добавьте бота заново."),
     "group_disconnected": ("ok", "Группа отключена."),
     "tour_saved": ("ok", "Тур сохранён. Сайт обновится примерно через минуту."),
     "tour_saved_local": ("ok", "Тур сохранён."),
-    "tour_group_failed": ("error", "Тур сохранён, но в группу не опубликован: проверьте права бота в группе."),
+    "tour_group_failed": ("error", "Тур сохранён, но в группе не обновлён: проверьте права бота в группе."),
 }
+
+# Прокси, которым можно верить в X-Real-IP: общий шлюз (Docker-сети) и сам хост.
+_TRUSTED_PROXY_NETS = [ipaddress.ip_network(n) for n in ("127.0.0.0/8", "172.16.0.0/12", "::1/128")]
 
 
 # ---------- вход ----------
@@ -71,8 +85,23 @@ def is_logged_in(request: Request, settings: Settings) -> bool:
     return hmac.compare_digest(signature, _sign(settings, int(expires)))
 
 
+def _is_trusted_proxy(host: str) -> bool:
+    try:
+        address = ipaddress.ip_address(host)
+    except ValueError:
+        return host == "testclient"
+    return any(address in net for net in _TRUSTED_PROXY_NETS)
+
+
 def _client_ip(request: Request) -> str:
-    return request.headers.get("x-real-ip") or (request.client.host if request.client else "?")
+    """Адрес для ограничения попыток входа.
+
+    X-Real-IP учитывается, только если запрос пришёл от доверенного прокси (общий шлюз в Docker-сети):
+    его выставляет шлюз, и подделать его в обход шлюза нельзя.
+    """
+    direct = request.client.host if request.client else "?"
+    forwarded = request.headers.get("x-real-ip")
+    return forwarded if forwarded and _is_trusted_proxy(direct) else direct
 
 
 def _too_many_failures(ip: str) -> bool:
@@ -95,14 +124,38 @@ class LoginRequired(Exception):
     pass
 
 
+class ForeignOrigin(Exception):
+    pass
+
+
+def _same_origin(request: Request) -> bool:
+    """Защита от подделки запросов: POST принимаем только со своей страницы (в дополнение к SameSite=Strict)."""
+    origin = request.headers.get("origin") or request.headers.get("referer")
+    if not origin or origin == "null":
+        return True  # старые браузеры и тестовый клиент заголовок не шлют; cookie всё равно SameSite=Strict
+    host = request.headers.get("host", "")
+    return urlsplit(origin).netloc == host
+
+
 def require_admin(request: Request, settings: Settings = Depends(get_app_settings)) -> Settings:
     if not is_logged_in(request, settings):
         raise LoginRequired()
+    if request.method == "POST" and not _same_origin(request):
+        raise ForeignOrigin()
     return settings
 
 
-async def get_bot(settings: Settings = Depends(get_app_settings)) -> AsyncIterator[Bot]:
-    bot = telegram_group.make_bot(settings)
+async def get_bot(settings: Settings = Depends(get_app_settings)) -> AsyncIterator[Bot | None]:
+    """Бот для действий в Telegram или None, если BOT_TOKEN не задан или неверен."""
+    if not settings.bot_token:
+        yield None
+        return
+    try:
+        bot = telegram_group.make_bot(settings)
+    except TokenValidationError:
+        logger.error("BOT_TOKEN has invalid format: Telegram actions are disabled")
+        yield None
+        return
     try:
         yield bot
     finally:
@@ -132,6 +185,7 @@ def login(request: Request, password: str = Form(""), settings: Settings = Depen
                        status_code=429)
     if not hmac.compare_digest(password.encode(), settings.admin_password.encode()):
         _failures[ip].append(time.time())
+        logger.warning("Admin login failed")
         return _render(request, "login.html", {"error": "Неверный пароль."}, status_code=401)
     _failures.pop(ip, None)
     response = _redirect(settings, "/applications")
@@ -163,12 +217,14 @@ def _group_context() -> dict:
 
 
 @router.post("/group/connect")
-async def connect_group(settings: Settings = Depends(require_admin), bot: Bot = Depends(get_bot)):
+async def connect_group(settings: Settings = Depends(require_admin), bot: Bot | None = Depends(get_bot)):
     with session_scope() as session:
         pending = app_settings.pending_group(session)
         if pending is not None and not pending.is_forum:
             return _redirect(settings, "/applications", "group_not_forum")
         group = app_settings.connect_pending_group(session)
+    if group is not None and bot is None:
+        return _redirect(settings, "/applications", "group_connected_no_bot")
     if group is not None:
         await _create_missing_topics(bot, group.chat_id)
     return _redirect(settings, "/applications", "group_connected")
@@ -184,10 +240,11 @@ def disconnect_group(settings: Settings = Depends(require_admin)):
 
 
 async def _create_missing_topics(bot: Bot, chat_id: int) -> None:
-    """После подключения группы у каждого актуального тура появляется своя тема."""
+    """После подключения группы у каждого актуального тура из каталога появляется своя тема."""
     today = tour_service.current_date()
     with session_scope() as session:
-        tours = [t for t in session.scalars(select(Tour)) if t.is_public(today) and t.forum_topic_id is None]
+        tours = [t for t in session.scalars(select(Tour))
+                 if t.is_public(today) and t.listed and t.forum_topic_id is None]
     for tour in tours:
         try:
             topic_id = await telegram_group.create_tour_topic(bot, chat_id, tour)
@@ -202,54 +259,102 @@ async def _create_missing_topics(bot: Bot, chat_id: int) -> None:
 
 @router.get("/applications", response_class=HTMLResponse)
 def applications_page(request: Request, settings: Settings = Depends(require_admin)):
+    today = tour_service.current_date()
     with session_scope() as session:
         rows = session.execute(
             select(Application, Tour).join(Tour, Application.tour_id == Tour.id).order_by(Application.id.desc())
         ).all()
         new = [(a, t) for a, t in rows if a.status == STATUS_NEW]
-        done = [(a, t) for a, t in rows if a.status != STATUS_NEW][:30]
+        done = [(a, t) for a, t in rows if a.status != STATUS_NEW][:50]
     return _render(request, "applications.html",
-                   {"new": new, "done": done, "active": "applications", **_group_context()})
+                   {"new": new, "done": done, "today": today, "active": "applications", **_group_context()})
+
+
+def _approval_error(exc: Exception) -> str:
+    if isinstance(exc, telegram_group.InviteError):
+        return str(exc)
+    return "Telegram не создал приглашение: проверьте, что бот — администратор группы с правом приглашать."
 
 
 @router.post("/applications/{application_id}/approve")
-async def approve(application_id: int, settings: Settings = Depends(require_admin), bot: Bot = Depends(get_bot)):
-    with session_scope() as session:
-        application = session.get(Application, application_id)
-        if application is None or application.status != STATUS_NEW:
-            return _redirect(settings, "/applications")
-        tour = session.get(Tour, application.tour_id)
-        group = app_settings.connected_group(session)
-    if group is None:
-        return _redirect(settings, "/applications", "need_group")
-    error = None
-    link = None
-    try:
-        link = await telegram_group.send_invite(bot, group.chat_id, application, tour)
-    except telegram_group.InviteError as exc:
-        error = str(exc)
-    except TelegramAPIError as exc:
-        logger.warning("Invite for application %s failed: %s", application_id, exc.__class__.__name__)
-        error = "Telegram не создал приглашение: проверьте, что бот — администратор группы с правом приглашать."
-    with session_scope() as session:
-        stored = session.get(Application, application_id)
-        if error:
-            stored.invite_error = error
-        else:
-            stored.status, stored.invite_link, stored.invite_error = STATUS_APPROVED, link, None
-            stored.decided_at = datetime.now(timezone.utc)
+async def approve(application_id: int, confirm: str | None = Form(None),
+                  settings: Settings = Depends(require_admin), bot: Bot | None = Depends(get_bot)):
+    async with _action_locks[f"application:{application_id}"]:
+        with session_scope() as session:
+            application = session.get(Application, application_id)
+            if application is None or application.status != STATUS_NEW:
+                return _redirect(settings, "/applications")
+            tour = session.get(Tour, application.tour_id)
+            group = app_settings.connected_group(session)
+        if not tour.is_public(tour_service.current_date()) and confirm != "1":
+            return _redirect(settings, "/applications", "tour_started_confirm")
+        if bot is None:
+            return _redirect(settings, "/applications", "no_bot")
+        if group is None:
+            return _redirect(settings, "/applications", "need_group")
+        link, error = application.invite_link, None
+        try:
+            if not link:
+                link = await telegram_group.create_invite_link(bot, group.chat_id, application)
+            await telegram_group.deliver_invite(bot, application, tour, link)
+        except (telegram_group.InviteError, TelegramAPIError) as exc:
+            logger.warning("Invite for application %s failed: %s", application_id, exc.__class__.__name__)
+            error = _approval_error(exc)
+        with session_scope() as session:
+            stored = session.get(Application, application_id)
+            # Созданную ссылку сохраняем и при неудачной доставке: повтор пришлёт её же, а не новую.
+            stored.invite_link = link or stored.invite_link
+            if error:
+                stored.invite_error = error
+            else:
+                stored.status, stored.invite_error = STATUS_APPROVED, None
+                stored.decided_at = datetime.now(timezone.utc)
     return _redirect(settings, "/applications", "invite_failed" if error else "approved")
 
 
+@router.post("/applications/{application_id}/resend")
+async def resend_invite(application_id: int, settings: Settings = Depends(require_admin),
+                        bot: Bot | None = Depends(get_bot)):
+    """Одобренному, но ещё не вступившему человеку — то же приглашение ещё раз."""
+    if bot is None:
+        return _redirect(settings, "/applications", "no_bot")
+    async with _action_locks[f"application:{application_id}"]:
+        with session_scope() as session:
+            application = session.get(Application, application_id)
+            if application is None or application.status != STATUS_APPROVED or application.joined_at:
+                return _redirect(settings, "/applications")
+            tour = session.get(Tour, application.tour_id)
+            group = app_settings.connected_group(session)
+        if group is None:
+            return _redirect(settings, "/applications", "need_group")
+        error = None
+        link = application.invite_link
+        try:
+            if not link:
+                link = await telegram_group.create_invite_link(bot, group.chat_id, application)
+            await telegram_group.deliver_invite(bot, application, tour, link)
+        except (telegram_group.InviteError, TelegramAPIError) as exc:
+            logger.warning("Invite resend for application %s failed: %s", application_id, exc.__class__.__name__)
+            error = _approval_error(exc)
+        with session_scope() as session:
+            stored = session.get(Application, application_id)
+            stored.invite_link, stored.invite_error = link or stored.invite_link, error
+    return _redirect(settings, "/applications", "invite_failed" if error else "invite_resent")
+
+
 @router.post("/applications/{application_id}/reject")
-async def reject(application_id: int, settings: Settings = Depends(require_admin), bot: Bot = Depends(get_bot)):
-    with session_scope() as session:
-        application = session.get(Application, application_id)
-        if application is None or application.status != STATUS_NEW:
-            return _redirect(settings, "/applications")
-        application.status = STATUS_REJECTED
-        application.decided_at = datetime.now(timezone.utc)
-        tour = session.get(Tour, application.tour_id)
+async def reject(application_id: int, settings: Settings = Depends(require_admin),
+                 bot: Bot | None = Depends(get_bot)):
+    async with _action_locks[f"application:{application_id}"]:
+        with session_scope() as session:
+            application = session.get(Application, application_id)
+            if application is None or application.status != STATUS_NEW:
+                return _redirect(settings, "/applications")
+            application.status = STATUS_REJECTED
+            application.decided_at = datetime.now(timezone.utc)
+            tour = session.get(Tour, application.tour_id)
+    if bot is None:
+        return _redirect(settings, "/applications", "rejected_no_bot")
     await telegram_group.send_rejection(bot, application, tour)
     return _redirect(settings, "/applications", "rejected")
 
@@ -262,9 +367,11 @@ def tours_page(request: Request, settings: Settings = Depends(require_admin)):
     with session_scope() as session:
         tours = list(session.scalars(select(Tour).order_by(Tour.start_date)))
     upcoming = [t for t in tours if t.is_public(today)]
-    past = [t for t in tours if not t.is_public(today)]
-    return _render(request, "tours.html", {"upcoming": upcoming, "past": past, "active": "tours",
-                                           "publish": publisher.last_status(), **_group_context()})
+    running = [t for t in tours if not t.is_public(today) and not t.is_finished(today)]
+    finished = [t for t in reversed(tours) if t.is_finished(today)]
+    return _render(request, "tours.html", {"upcoming": upcoming, "running": running, "finished": finished,
+                                           "active": "tours", "publish": publisher.last_status(),
+                                           **_group_context()})
 
 
 @router.get("/tours/new", response_class=HTMLResponse)
@@ -305,7 +412,7 @@ async def save_tour(
     included: str = Form(""), extras: str = Form(""), listed: str | None = Form(None),
     photo: UploadFile | None = File(None),
     settings: Settings = Depends(require_admin),
-    bot: Bot = Depends(get_bot),
+    bot: Bot | None = Depends(get_bot),
 ):
     form = _form(title, destination, start_date, end_date, dates_are_demo, transport, duration, price_label,
                  subtitle, summary, program, included, extras, listed)
@@ -314,6 +421,8 @@ async def save_tour(
         with session_scope() as session:
             existing = session.get(Tour, tour_id) if tour_id else None
             current_transport = existing.transport if existing else None
+            old_topic_name = telegram_group.topic_name(existing) if existing else None
+            was_visible = bool(existing and existing.listed and existing.is_public(tour_service.current_date()))
         fields = tour_admin.validate(form, current_transport)
         with session_scope() as session:
             tour = session.get(Tour, tour_id) if tour_id else None
@@ -339,23 +448,35 @@ async def save_tour(
                        status_code=400)
 
     notice = "tour_saved" if publisher.publish_in_background(settings) else "tour_saved_local"
-    if is_new and not await _publish_to_group(bot, saved_id, settings):
+    if bot is not None and not await _sync_group(bot, saved_id, settings, old_topic_name, was_visible):
         notice = "tour_group_failed"
     return _redirect(settings, "/tours", notice)
 
 
-async def _publish_to_group(bot: Bot, tour_id: int, settings: Settings) -> bool:
-    """Новый тур: тема в группе и анонс в общей теме. True — успешно или группа не подключена."""
+async def _sync_group(bot: Bot, tour_id: int, settings: Settings, old_topic_name: str | None,
+                      was_visible: bool) -> bool:
+    """Приводит группу в соответствие туру. True — успешно или делать нечего.
+
+    - Тур стал виден в каталоге (новый или открытый скрытый): тема (если нет) и анонс в общей теме.
+      Правка уже видимого тура анонс не повторяет.
+    - Тема уже есть, а название или даты изменились: тема переименовывается.
+    """
     with session_scope() as session:
         group = app_settings.connected_group(session)
         tour = session.get(Tour, tour_id)
-    if group is None or not tour.is_public(tour_service.current_date()):
+    if group is None:
         return True
+    visible = tour.listed and tour.is_public(tour_service.current_date())
     try:
-        topic_id = await telegram_group.create_tour_topic(bot, group.chat_id, tour)
-        message_id = await telegram_group.announce_tour(bot, group.chat_id, tour, settings)
+        if tour.forum_topic_id and old_topic_name and old_topic_name != telegram_group.topic_name(tour):
+            await telegram_group.rename_tour_topic(bot, group.chat_id, tour)
+        topic_id, message_id = tour.forum_topic_id, tour.announcement_message_id
+        if visible and topic_id is None:
+            topic_id = await telegram_group.create_tour_topic(bot, group.chat_id, tour)
+        if visible and not was_visible and message_id is None:
+            message_id = await telegram_group.announce_tour(bot, group.chat_id, tour, settings)
     except TelegramAPIError as exc:
-        logger.warning("Group publish for %s failed: %s", tour.tour_code, exc.__class__.__name__)
+        logger.warning("Group sync for %s failed: %s", tour.tour_code, exc.__class__.__name__)
         return False
     with session_scope() as session:
         stored = session.get(Tour, tour_id)

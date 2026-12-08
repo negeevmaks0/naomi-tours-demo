@@ -116,6 +116,16 @@ def application_saved(application: Application, tour: Tour, organizer_notified: 
     ])
 
 
+def already_applied(application: Application, tour: Tour) -> str:
+    """Повторная заявка на тот же тур: не создаём дубль, напоминаем о существующей."""
+    if application.status == "approved":
+        status = "одобрена — приглашение в группу уже отправлено"
+    else:
+        status = "на рассмотрении у организатора"
+    return (f"Вы уже оставили заявку №{application.id} на тур «{escape(tour.title)}» — она {status}. "
+            "Новую отправлять не нужно.")
+
+
 def admin_notification(application: Application, tour: Tour) -> str:
     username = f"@{escape(application.telegram_username)}" if application.telegram_username else "—"
     return "\n".join([

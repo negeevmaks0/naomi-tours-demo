@@ -45,7 +45,8 @@ def init_engine(database_url: str) -> Engine:
     _ensure_sqlite_dir(database_url)
     engine = create_engine(
         _resolve_sqlite_url(database_url),
-        connect_args={"check_same_thread": False},
+        # timeout: сайт и бот пишут в одну базу — при занятой базе ждать до 15 с, а не падать сразу.
+        connect_args={"check_same_thread": False, "timeout": 15},
     )
     SessionLocal.configure(bind=engine)
     return engine

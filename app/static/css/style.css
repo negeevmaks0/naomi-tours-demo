@@ -314,7 +314,8 @@ p { margin: 0 0 1em; }
   box-shadow: 0 -6px 20px rgba(15, 42, 68, .08);
 }
 .sticky-info { display: flex; flex-direction: column; min-width: 0; }
-.sticky-info b { font-size: .92rem; color: var(--navy); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sticky-info b { font-size: 1rem; line-height: 1.25; color: var(--navy); }
+.sticky-info .sticky-note { color: var(--text); line-height: 1.25; }
 .sticky-info small { color: var(--muted); font-size: .8rem; }
 .sticky-cta .btn { padding: 11px 18px; white-space: nowrap; flex: none; }
 @media (min-width: 960px) { .sticky-cta { display: none; } }

@@ -105,4 +105,4 @@ def test_init_db_adds_listed_column_to_old_database(tmp_path):
     with engine.connect() as c:
         cols = [row[1] for row in c.exec_driver_sql("PRAGMA table_info(tours)")]
     engine.dispose()
-    assert "listed" in cols
+    assert {"listed", "source", "forum_topic_id"} <= set(cols)

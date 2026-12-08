@@ -31,13 +31,18 @@ PAGES = {
 }
 
 
-def _tour_pages() -> dict[str, str]:
-    """Все туры, у которых прямая ссылка работает (включая скрытые из каталога)."""
+def _tour_pages() -> tuple[dict[str, str], set[str]]:
+    """Страницы всех туров и набор адресов, где ожидается страница «тур идёт / завершился».
+
+    Начавшиеся и завершённые туры тоже выгружаются: по старой ссылке (например, из группы)
+    человек увидит понятное объяснение, а не общую «Страница не найдена».
+    """
     today = tour_service.current_date()
     with SessionLocal() as session:
         tours = session.scalars(select(Tour)).all()
-        return {f"/tours/{t.tour_code}": f"tours/{t.tour_code}/index.html"
-                for t in tours if t.is_public(today)}
+        pages = {f"/tours/{t.tour_code}": f"tours/{t.tour_code}/index.html" for t in tours}
+        closed = {f"/tours/{t.tour_code}" for t in tours if not t.is_public(today)}
+        return pages, closed
 
 
 def export(out_dir: Path, base_path: str, database_url: str | None = None) -> list[str]:
@@ -54,10 +59,12 @@ def export(out_dir: Path, base_path: str, database_url: str | None = None) -> li
 
     written = []
     with TestClient(create_app(settings)) as client:
-        pages = {**PAGES, **_tour_pages()}
+        tour_pages, closed = _tour_pages()
+        pages = {**PAGES, **tour_pages}
         for url, target in pages.items():
             response = client.get(url, headers={"accept": "text/html"})
-            response.raise_for_status()
+            if not (url in closed and response.status_code == 404):
+                response.raise_for_status()
             _write(out_dir / target, response.text)
             written.append(target)
         not_found = client.get("/__missing__", headers={"accept": "text/html"})

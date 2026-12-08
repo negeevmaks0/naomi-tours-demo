@@ -1,12 +1,13 @@
 """FastAPI-приложение сайта. Запуск: uvicorn app.main:create_app --factory"""
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import PlainTextResponse, RedirectResponse
 from fastapi.exception_handlers import http_exception_handler
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
@@ -14,6 +15,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from app.config import STATIC_DIR, Settings, get_settings
 from app.database import init_engine
 from app.routers import admin, pages
+from app.services import publisher
 from app.services.seed import init_db
 
 # Пути, для которых 404 остаётся машинным ответом (JSON), а не HTML-страницей.
@@ -34,7 +36,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         engine = init_engine(settings.database_url)
         init_db(engine)
+        daily = asyncio.create_task(publisher.daily_publish_loop(settings)) if settings.site_repo_dir else None
         yield
+        if daily is not None:
+            daily.cancel()
         engine.dispose()
 
     app = FastAPI(title="Naomi Tours Demo", lifespan=lifespan, docs_url=None, redoc_url=None)
@@ -47,6 +52,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.exception_handler(admin.LoginRequired)
     async def login_required(request: Request, exc: admin.LoginRequired):
         return RedirectResponse(f"{settings.base_path}/admin/login", status_code=303)
+
+    @app.exception_handler(admin.ForeignOrigin)
+    async def foreign_origin(request: Request, exc: admin.ForeignOrigin):
+        return PlainTextResponse("Запрос отклонён: форма отправлена с чужой страницы.", status_code=403)
 
     @app.exception_handler(StarletteHTTPException)
     async def not_found_page(request: Request, exc: StarletteHTTPException):

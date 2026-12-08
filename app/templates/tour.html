@@ -1,6 +1,8 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon, transport_icon, tour_visual with context %}
 {% block title %}{{ tour.title }} — Naomi Tours{% endblock %}
+{% block description %}{{ (tour.summary or tour.subtitle or tour.title)|truncate(180) }}{% endblock %}
+{% block og_image %}{{ public_static_url(tour.image or "images/hero/mainz-bridge.jpg") or "" }}{% endblock %}
 {% block body_class %}page-tour{% endblock %}
 
 {% macro apply_button(extra_class="") %}
@@ -37,7 +39,7 @@
 
     <p class="lead">{{ tour.summary }}</p>
 
-    {% if tour.route %}
+    {% if tour.route and not route_in_subtitle(tour) %}
     <div class="route" aria-label="Маршрут">
       {% for point in tour.route %}<span class="route-point">{{ point }}</span>{% endfor %}
     </div>
@@ -120,7 +122,10 @@
 
 <div class="sticky-cta">
   <div class="sticky-info">
-    <b>{{ tour.price_label }}</b>
+    {# «900 € — взрослый, двухместное размещение»: крупно сумма, пояснение — отдельной мелкой строкой. #}
+    {% set price_main, _, price_note = tour.price_label.partition(" — ") %}
+    <b>{{ price_main }}</b>
+    {% if price_note %}<small class="sticky-note">{{ price_note }}</small>{% endif %}
     <small>{{ format_date_range(tour.start_date, tour.end_date) }}{% if tour.dates_are_demo %} · условно{% endif %}</small>
   </div>
   {{ apply_button() }}
