@@ -79,8 +79,12 @@ def program_to_text(program: list[dict]) -> str:
     return "\n".join(f"{p['title']}: {p['text']}" if p.get("text") else p["title"] for p in program)
 
 
-def validate(form: TourForm) -> dict:
-    """Проверяет форму и возвращает поля модели Tour. Ошибки — понятным языком."""
+def validate(form: TourForm, current_transport: str | None = None) -> dict:
+    """Проверяет форму и возвращает поля модели Tour. Ошибки — понятным языком.
+
+    current_transport — транспорт тура до правки: значение вне списка (например, «Авиа (Ryanair)»)
+    допустимо, если его не меняли.
+    """
     errors = []
     for value, label in [(form.title, "название"), (form.destination, "страну"),
                          (form.price_label, "цену")]:
@@ -94,7 +98,7 @@ def validate(form: TourForm) -> dict:
         errors.append("Укажите даты начала и окончания.")
     if start and end and end < start:
         errors.append("Дата окончания раньше даты начала.")
-    if form.transport not in TRANSPORTS:
+    if form.transport not in TRANSPORTS and not (current_transport and form.transport == current_transport):
         errors.append("Выберите транспорт.")
     if len(form.title) > 200:
         errors.append("Название слишком длинное (до 200 символов).")

@@ -332,3 +332,31 @@ def test_publish_pushes_rebuilt_site(tmp_path, settings, db, monkeypatch):
     assert (work / "docs" / "tours" / "georgia_2027_03" / "index.html").exists()
     assert publisher.publish_now(site_settings) == "nothing"
     assert publisher.last_status()[1] == "nothing"
+
+
+@pytest.mark.parametrize(("code", "transport"), [
+    ("georgia_2027_03", "Авиа (Wizz Air)"),
+    ("andalusia_2027_03", "Авиа (Ryanair)"),
+])
+def test_edit_keeps_original_transport(admin_client, code, transport):
+    """C1: правка цены не должна сбрасывать транспорт «Авиа (…)» на «Автобус»."""
+    login(admin_client)
+    with session_scope() as session:
+        tour = session.scalar(select(Tour).where(Tour.tour_code == code))
+        tour_id, start, end = tour.id, tour.start_date.isoformat(), tour.end_date.isoformat()
+        assert tour.transport == transport
+    page = admin_client.get(f"/admin/tours/{tour_id}/edit").text
+    assert f"<option selected>{transport}</option>" in page
+    assert "<option selected>Автобус</option>" not in page
+    form = {**TOUR_FORM, "title": "Тур", "destination": "Страна", "start_date": start, "end_date": end,
+            "transport": transport, "price_label": "999 €"}
+    assert "Тур сохранён" in admin_client.post(f"/admin/tours/{tour_id}/edit", data=form).text
+    with session_scope() as session:
+        saved = session.get(Tour, tour_id)
+        assert saved.transport == transport and saved.price_label == "999 €"
+
+
+def test_unknown_transport_rejected_for_new_tour(admin_client):
+    login(admin_client)
+    page = admin_client.post("/admin/tours/new", data={**TOUR_FORM, "transport": "Корабль"})
+    assert page.status_code == 400 and "Выберите транспорт" in page.text

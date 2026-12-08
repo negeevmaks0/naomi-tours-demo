@@ -311,7 +311,10 @@ async def save_tour(
                  subtitle, summary, program, included, extras, listed)
     photo_bytes = await photo.read() if photo is not None and photo.filename else b""
     try:
-        fields = tour_admin.validate(form)
+        with session_scope() as session:
+            existing = session.get(Tour, tour_id) if tour_id else None
+            current_transport = existing.transport if existing else None
+        fields = tour_admin.validate(form, current_transport)
         with session_scope() as session:
             tour = session.get(Tour, tour_id) if tour_id else None
             is_new = tour is None

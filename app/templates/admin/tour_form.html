@@ -17,6 +17,8 @@
     <div>
       <label class="admin-label" for="transport">Транспорт</label>
       <select class="admin-input" id="transport" name="transport">
+        {# Сохранённое значение вне списка (например, «Авиа (Wizz Air)») остаётся выбранным, а не сбрасывается. #}
+        {% if form.transport and form.transport not in transports %}<option selected>{{ form.transport }}</option>{% endif %}
         {% for t in transports %}<option{% if form.transport == t %} selected{% endif %}>{{ t }}</option>{% endfor %}
       </select>
     </div>
