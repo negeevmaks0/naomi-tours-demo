@@ -14,6 +14,7 @@ from app.bot.handlers import router
 from app.bot.profile import BOT_NAME
 from app.config import load_settings
 from app.database import init_engine
+from app.services import group_sync
 from app.services.seed import init_db
 
 logger = logging.getLogger("app.bot")
@@ -46,11 +47,16 @@ async def run() -> None:
                        "Set a public URL to show the demo on a phone (see README).")
     logger.info("Bot @%s started; admin notifications: %s",
                 me.username, "on" if settings.admin_chat_id is not None else "off")
+    sync_task = None
     try:
         dispatcher = build_dispatcher(settings)
+        # Туры, видимые на сайте, сами появляются в демо-группе (тема + анонс).
+        sync_task = asyncio.create_task(group_sync.sync_loop(bot, settings))
         # Явно подписываемся на все используемые обновления, включая вступление в группу.
         await dispatcher.start_polling(bot, allowed_updates=dispatcher.resolve_used_update_types())
     finally:
+        if sync_task is not None:
+            sync_task.cancel()
         await bot.session.close()
         engine.dispose()
 

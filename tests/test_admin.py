@@ -589,3 +589,59 @@ def test_topic_names_are_short():
     assert topic_name(tour) == "Южная Испания · 04–07.03"
     tour = Tour(title="Рождественский Эрфурт", start_date=date(2026, 12, 13), end_date=date(2026, 12, 13))
     assert topic_name(tour) == "Рождественский Эрфурт · 13.12"
+
+
+# ---------- тур на сайте → тур в группе (group_sync) ----------
+
+def test_group_sync_publishes_every_visible_tour_once(admin_client, admin_settings, fake_bot, monkeypatch):
+    from app.services import group_sync
+    from app.services import tours as tour_service
+    monkeypatch.setattr(group_sync, "PAUSE_BETWEEN_TOURS", 0)
+    connect_group()
+    today = tour_service.current_date()
+    published = asyncio.run(group_sync.sync_all(fake_bot, admin_settings))
+    with session_scope() as session:
+        tours = list(session.scalars(select(Tour)))
+        visible = {t.tour_code for t in tours if t.listed and t.is_public(today)}
+        assert set(published) == visible and "bamberg_2026_12" not in published  # скрытый — нет
+        assert all(t.forum_topic_id and t.announcement_message_id for t in tours if t.tour_code in visible)
+    assert fake_bot.kinds().count("topic") == len(visible)
+    assert asyncio.run(group_sync.sync_all(fake_bot, admin_settings)) == []  # повторно ничего не публикуется
+
+
+def test_group_sync_needs_connected_group(admin_client, admin_settings, fake_bot):
+    from app.services import group_sync
+    assert asyncio.run(group_sync.sync_all(fake_bot, admin_settings)) == []
+    assert fake_bot.calls == []
+
+
+def test_group_sync_claim_prevents_duplicates(admin_client):
+    from datetime import datetime, timedelta
+    from app.services import group_sync
+    now = datetime(2026, 12, 9, 12, 0)
+    assert group_sync.claim(1, now) is True
+    assert group_sync.claim(1, now + timedelta(seconds=30)) is False  # другой процесс уже публикует
+    assert group_sync.claim(1, now + timedelta(minutes=5)) is True  # зависшая метка устарела
+    group_sync.release(1)
+    assert group_sync.claim(1, now) is True
+
+
+def test_group_sync_retries_only_failed_announcement(admin_client, admin_settings, fake_bot, monkeypatch):
+    from aiogram.exceptions import TelegramNetworkError
+    from app.services import group_sync
+    connect_group()
+    with session_scope() as session:
+        tour_id = session.scalar(select(Tour.id).where(Tour.tour_code == "georgia_2027_03"))
+
+    async def broken_send(*args, **kwargs):
+        raise TelegramNetworkError(method=None, message="Telegram недоступен")
+
+    monkeypatch.setattr(fake_bot, "send_message", broken_send)
+    assert asyncio.run(group_sync.publish_tour(fake_bot, tour_id, admin_settings)) is False
+    with session_scope() as session:
+        tour = session.get(Tour, tour_id)
+        assert tour.forum_topic_id == 77 and tour.announcement_message_id is None  # тема сохранена
+    monkeypatch.undo()
+    fake_bot.calls.clear()
+    assert asyncio.run(group_sync.publish_tour(fake_bot, tour_id, admin_settings)) is True
+    assert fake_bot.kinds() == ["message"]  # вторая тема не создаётся

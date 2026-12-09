@@ -24,7 +24,7 @@ from app.database import session_scope
 from app.models import Application, Tour
 from app.models.application import STATUS_APPROVED, STATUS_NEW, STATUS_REJECTED
 from app.routers.pages import get_app_settings, templates
-from app.services import app_settings, health, publisher, telegram_group, tour_admin
+from app.services import app_settings, group_sync, health, publisher, telegram_group, tour_admin
 from app.services import tours as tour_service
 
 logger = logging.getLogger(__name__)
@@ -425,7 +425,6 @@ async def save_tour(
             current_transport = existing.transport if existing else None
             current_start = existing.start_date if existing else None
             old_topic_name = telegram_group.topic_name(existing) if existing else None
-            was_visible = bool(existing and existing.listed and existing.is_public(tour_service.current_date()))
         fields = tour_admin.validate(form, current_transport, current_start)
         with session_scope() as session:
             tour = session.get(Tour, tour_id) if tour_id else None
@@ -451,17 +450,17 @@ async def save_tour(
                        status_code=400)
 
     notice = "tour_saved" if publisher.publish_in_background(settings) else "tour_saved_local"
-    if bot is not None and not await _sync_group(bot, saved_id, settings, old_topic_name, was_visible):
+    if bot is not None and not await _sync_group(bot, saved_id, settings, old_topic_name):
         notice = "tour_group_failed"
     return _redirect(settings, "/tours", notice)
 
 
-async def _sync_group(bot: Bot, tour_id: int, settings: Settings, old_topic_name: str | None,
-                      was_visible: bool) -> bool:
+async def _sync_group(bot: Bot, tour_id: int, settings: Settings, old_topic_name: str | None) -> bool:
     """Приводит группу в соответствие туру. True — успешно или делать нечего.
 
-    - Тур стал виден в каталоге (новый или открытый скрытый): тема (если нет) и анонс в общей теме.
-      Правка уже видимого тура анонс не повторяет.
+    - Тур виден на сайте, а темы или анонса в группе ещё нет: они создаются (анонс — один раз за
+      всю жизнь тура; повторное сохранение его не дублирует). То же правило бот проверяет сам
+      каждые 5 минут — для туров, появившихся на сайте не через админку.
     - Тема уже есть, а название или даты изменились: тема переименовывается.
     """
     with session_scope() as session:
@@ -469,19 +468,11 @@ async def _sync_group(bot: Bot, tour_id: int, settings: Settings, old_topic_name
         tour = session.get(Tour, tour_id)
     if group is None:
         return True
-    visible = tour.listed and tour.is_public(tour_service.current_date())
     try:
         if tour.forum_topic_id and old_topic_name and old_topic_name != telegram_group.topic_name(tour):
             await telegram_group.rename_tour_topic(bot, group.chat_id, tour)
-        topic_id, message_id = tour.forum_topic_id, tour.announcement_message_id
-        if visible and topic_id is None:
-            topic_id = await telegram_group.create_tour_topic(bot, group.chat_id, tour)
-        if visible and not was_visible and message_id is None:
-            message_id = await telegram_group.announce_tour(bot, group.chat_id, tour, settings)
+        # Тур на сайте → тема и анонс в группе (общее правило, см. group_sync; бот проверяет и сам).
+        return await group_sync.publish_tour(bot, tour_id, settings)
     except TelegramAPIError as exc:
         logger.warning("Group sync for %s failed: %s", tour.tour_code, exc.__class__.__name__)
         return False
-    with session_scope() as session:
-        stored = session.get(Tour, tour_id)
-        stored.forum_topic_id, stored.announcement_message_id = topic_id, message_id
-    return True
