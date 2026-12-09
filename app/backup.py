@@ -148,6 +148,9 @@ def main() -> None:
     if backup_is_due(backup_dir, datetime.now()):
         logger.info("No backup in the last 24 hours — making one now")
         run_backup(db_path, backup_dir)
+    else:  # свежая копия уже есть — отметить её, чтобы админка не показывала ложную тревогу
+        latest = latest_backup(backup_dir)
+        record_status(db_path, "ok", latest.name, now=datetime.fromtimestamp(latest.stat().st_mtime))
     while True:
         time.sleep(seconds_until(datetime.now()))
         run_backup(db_path, backup_dir)
