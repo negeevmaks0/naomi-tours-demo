@@ -19,7 +19,7 @@ def test_home_and_catalog_render(client):
 def test_catalog_hides_finished_tour(client):
     html = client.get("/tours").text
     assert "/tours/burgundy_2026_11" not in html
-    assert "/tours/burgundy_2027_11" in html
+    assert "/tours/valkenburg_2026_12" in html  # 5–6 декабря ещё впереди при TODAY = 21.11
 
 
 def test_every_catalog_card_opens_own_page(client):
@@ -41,6 +41,12 @@ def test_tour_page_content(client):
 
 
 def test_demo_dates_are_marked(client):
+    from sqlalchemy import update
+    from app.database import session_scope
+    from app.models import Tour
+    assert "chip-demo" not in client.get("/tours/andalusia_2027_03").text  # даты из публикации
+    with session_scope() as session:
+        session.execute(update(Tour).where(Tour.tour_code == "andalusia_2027_03").values(dates_are_demo=True))
     assert "chip-demo" in client.get("/tours/andalusia_2027_03").text
 
 
@@ -70,7 +76,7 @@ def test_catalog_sorting(client):
         return re.findall(r'href="/tours/([A-Za-z0-9_-]+)"', html)
     nearest = codes(client.get("/tours").text)
     latest = codes(client.get("/tours", params={"sort": "latest"}).text)
-    assert nearest[0] == "andalusia_2027_03"
+    assert nearest[0] == "valkenburg_2026_12"
     assert latest == list(reversed(nearest))
     assert codes(client.get("/tours", params={"sort": "bogus"}).text) == nearest
 
@@ -93,12 +99,12 @@ def test_placeholder_has_no_caption_and_own_color(client):
 
 
 def test_unlisted_tour_hidden_from_catalog_but_direct_link_works(client):
-    assert "/tours/lisbon_2027_01" not in client.get("/tours").text
-    assert "/tours/lisbon_2027_01" not in client.get("/").text
-    page = client.get("/tours/lisbon_2027_01")
+    assert '/tours/bamberg_2026_12"' not in client.get("/tours").text
+    assert '/tours/bamberg_2026_12"' not in client.get("/").text
+    page = client.get("/tours/bamberg_2026_12")
     assert page.status_code == 200
     assert "Тура нет в каталоге" in page.text
-    assert f"https://t.me/{TEST_BOT_USERNAME}?start=lisbon_2027_01" in page.text
+    assert f"https://t.me/{TEST_BOT_USERNAME}?start=bamberg_2026_12" in page.text
 
 
 def test_unknown_page_returns_html_404(client):
@@ -196,11 +202,13 @@ def test_route_not_repeated_when_subtitle_lists_it(client):
 def test_no_internal_notes_on_public_pages(client):
     for path in ["/", "/tours", "/tours/lisbon_2027_01", "/tours/georgia_2027_03"]:
         assert "более ранней публикации" not in client.get(path).text
-    assert "lisbon_2027_01" not in client.get("/tours").text
+    for path in ["/tours/croatia_2027_06", "/tours/lloret_2027_07", "/tours/erfurt_2026_12"]:
+        html = client.get(path).text
+        assert "+49" not in html and "hes.irina" not in html and "Laperie" not in html
 
 
 def test_next_trip_prefers_tour_with_photo(client):
     import re
     html = client.get("/").text
     title = re.search(r'class="next-trip-title">([^<]+)<', html).group(1)
-    assert title == "Авиа — Южная Испания (Андалусия)"  # ближайший тур с фото
+    assert title == "Рождественский Эрфурт"  # ближайший тур с фото

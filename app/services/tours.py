@@ -77,6 +77,8 @@ def build_start_link(bot_username: str, tour_code: str) -> str | None:
 
 
 def format_date_range(start: date, end: date) -> str:
+    if start == end:
+        return f"{start.day} {_MONTHS_GENITIVE[start.month - 1]} {start.year}"
     if start.year == end.year and start.month == end.month:
         return f"{start.day}–{end.day} {_MONTHS_GENITIVE[end.month - 1]} {end.year}"
     if start.year == end.year:

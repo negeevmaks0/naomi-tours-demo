@@ -93,7 +93,8 @@ def test_tour_with_photo_is_sent_as_photo_card(db, settings):
     message = start("andalusia_2027_03", settings)
     caption, keyboard, photo = message.sent[-1]
     assert photo is not None and str(photo.path).endswith("andalusia.jpg")
-    assert "условные" in caption and len(caption) <= handlers.CAPTION_LIMIT
+    assert "4–7 марта 2027" in caption and "условные" not in caption
+    assert len(caption) <= handlers.CAPTION_LIMIT
     assert keyboard.inline_keyboard[0][0].callback_data.startswith("apply:")
 
 

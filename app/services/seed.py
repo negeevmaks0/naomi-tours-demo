@@ -53,6 +53,28 @@ def seed_tours(session: Session, records: list[dict]) -> None:
                 setattr(tour, key, value)
 
 
+def reset_to_seed(session: Session, records: list[dict], codes: list[str]) -> list[str]:
+    """Возвращает туры, изменённые в админке, к данным seed (id, тема в группе и заявки сохраняются).
+
+    Нужен, когда в seed внесены проверенные данные из публикаций организатора, а на сервере тур
+    когда-то правили в админке. После сброса тур снова обновляется из seed при каждом запуске.
+    """
+    by_code = {record["tour_code"]: record for record in records}
+    unknown = [code for code in codes if code not in by_code]
+    if unknown:
+        raise ValueError(f"Нет в seed: {', '.join(unknown)}")
+    changed = []
+    for code in codes:
+        tour = session.scalar(select(Tour).where(Tour.tour_code == code))
+        if tour is None:
+            continue  # новый тур добавит обычный seed_tours
+        for key, value in by_code[code].items():
+            setattr(tour, key, value)
+        tour.source = "seed"
+        changed.append(code)
+    return changed
+
+
 # Колонки, добавленные после первой версии схемы: таблица -> {имя: DDL для ALTER TABLE}.
 _ADDED_COLUMNS = {
     "tours": {
@@ -92,3 +114,24 @@ def init_db(engine: Engine, seed_path: Path = SEED_PATH) -> None:
         seed_tours(session, records)
         session.commit()
     logger.info("Database ready, tours in seed: %d", len(records))
+
+
+def main() -> None:
+    """python -m app.services.seed --reset CODE [CODE ...] — вернуть туры к данным seed (сделайте копию базы!)."""
+    import argparse
+
+    from app.config import load_settings
+    from app.database import init_engine, session_scope
+
+    parser = argparse.ArgumentParser(description="Сброс туров к данным seed")
+    parser.add_argument("--reset", nargs="+", required=True, metavar="TOUR_CODE")
+    args = parser.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    init_engine(load_settings().database_url)
+    with session_scope() as session:
+        changed = reset_to_seed(session, load_seed_records(), args.reset)
+    print("Сброшены к seed:", ", ".join(changed) or "ничего")
+
+
+if __name__ == "__main__":
+    main()

@@ -196,7 +196,7 @@ def test_reject(admin_client, fake_bot):
 # ---------- туры ----------
 
 TOUR_FORM = {
-    "title": "Рождественский Страсбург", "destination": "Франция", "start_date": "2027-12-18",
+    "title": "Рождественский Кольмар", "destination": "Франция", "start_date": "2027-12-18",
     "end_date": "2027-12-19", "transport": "Автобус", "price_label": "199 €", "duration": "2 дня",
     "summary": "Ярмарка и старый город.", "program": "День 1: Выезд и ярмарка\nДень 2: Старый город",
     "included": "Проезд\nОтель", "extras": "Ужин", "listed": "on",
@@ -210,15 +210,15 @@ def test_add_tour_creates_topic_and_announcement(admin_client, fake_bot):
     page = admin_client.post("/admin/tours/new", data=TOUR_FORM)
     assert "Тур сохранён" in page.text
     with session_scope() as session:
-        tour = session.scalar(select(Tour).where(Tour.title == "Рождественский Страсбург"))
+        tour = session.scalar(select(Tour).where(Tour.title == "Рождественский Кольмар"))
         assert tour.tour_code == "frantsiya_2027_12" and tour.source == "admin"
         assert tour.program[0] == {"title": "День 1", "text": "Выезд и ярмарка"}
         assert tour.forum_topic_id == 77 and tour.announcement_message_id == 101
     assert "topic" in fake_bot.kinds() and "message" in fake_bot.kinds()
     announcement = next(call for call in fake_bot.calls if call[0] == "message")
-    assert announcement[1] == GROUP_ID and "Рождественский Страсбург" in announcement[2]
+    assert announcement[1] == GROUP_ID and "Рождественский Кольмар" in announcement[2]
     # Тур сразу виден на сайте и доступен в боте по коду.
-    assert "Рождественский Страсбург" in admin_client.get("/tours").text
+    assert "Рождественский Кольмар" in admin_client.get("/tours").text
 
 
 def test_add_tour_validation(admin_client):
@@ -497,7 +497,7 @@ def test_topic_renamed_when_dates_change(admin_client, fake_bot):
     admin_client.post(f"/admin/tours/{tour_id}/edit", data=base_form)  # без изменений — без запросов
     assert fake_bot.calls == []
     admin_client.post(f"/admin/tours/{tour_id}/edit", data={**base_form, "end_date": "2027-07-09"})
-    assert [c[0] for c in fake_bot.calls] == ["rename"] and "9 июля" in fake_bot.calls[0][2]
+    assert [c[0] for c in fake_bot.calls] == ["rename"] and fake_bot.calls[0][2] == "Испания на море · 28.06–09.07"
 
 
 def test_announce_when_hidden_tour_is_published_not_on_regular_edit(admin_client, fake_bot):
@@ -555,3 +555,37 @@ def test_double_confirm_creates_single_application(db, settings):
     asyncio.run(flow())
     with session_scope() as session:
         assert len(list(session.scalars(select(Application)))) == 1
+
+
+def test_tour_date_in_past_is_rejected_but_old_tour_stays_editable(admin_client):
+    login(admin_client)
+    page = admin_client.post("/admin/tours/new", data={**TOUR_FORM, "start_date": "2020-05-01",
+                                                       "end_date": "2020-05-02"})
+    assert "Дата начала уже наступила" in page.text
+    with session_scope() as session:
+        assert session.scalar(select(Tour).where(Tour.title == TOUR_FORM["title"])) is None
+        finished = session.scalar(select(Tour).where(Tour.tour_code == "burgundy_2026_11"))
+        finished_id, start, end = finished.id, finished.start_date, finished.end_date
+    # Прошедший тур можно поправить, не меняя дату.
+    page = admin_client.post(f"/admin/tours/{finished_id}/edit", data={
+        **TOUR_FORM, "title": "Бургундия (архив)", "start_date": start.isoformat(), "end_date": end.isoformat()})
+    assert "Тур сохранён" in page.text
+
+
+def test_job_failures_are_shown_to_admin(admin_client):
+    login(admin_client)
+    with session_scope() as session:
+        app_settings.set_value(session, app_settings.BACKUP_STATUS, "2026-12-09T02:30:00|failed|disk full")
+    html = admin_client.get("/admin/applications").text
+    assert "Резервная копия базы: ошибка 09.12.2026 02:30: disk full" in html
+
+
+def test_topic_names_are_short():
+    from datetime import date
+    from app.services.telegram_group import topic_name
+    tour = Tour(title="Хорватия: 8 дней на Истрии", start_date=date(2027, 6, 27), end_date=date(2027, 7, 6))
+    assert topic_name(tour) == "Хорватия · 27.06–06.07"
+    tour = Tour(title="Авиа — Южная Испания (Андалусия)", start_date=date(2027, 3, 4), end_date=date(2027, 3, 7))
+    assert topic_name(tour) == "Южная Испания · 04–07.03"
+    tour = Tour(title="Рождественский Эрфурт", start_date=date(2026, 12, 13), end_date=date(2026, 12, 13))
+    assert topic_name(tour) == "Рождественский Эрфурт · 13.12"

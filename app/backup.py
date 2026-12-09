@@ -7,11 +7,16 @@
 
 Копии делаются через SQLite backup API — это согласованный снимок даже во время записи.
 Хранятся последние KEEP_DAYS копий, каждая проверяется `PRAGMA integrity_check`.
+Готовые копии доступны только для чтения (защита от случайной перезаписи или удаления).
+Итог каждой попытки записывается в таблицу app_settings — админка показывает его в блоке «Состояние».
+Если сервер был выключен в 02:30, пропущенная копия делается сразу после запуска сервиса.
 """
 from __future__ import annotations
 
 import argparse
 import logging
+import os
+import stat
 import shutil
 import sqlite3
 import sys
@@ -55,7 +60,9 @@ def make_backup(db_path: Path, backup_dir: Path, keep: int = KEEP_DAYS, now: dat
         partial.unlink(missing_ok=True)
         raise RuntimeError("Копия не прошла проверку целостности")
     partial.replace(target)
+    os.chmod(target, stat.S_IRUSR | stat.S_IRGRP | stat.S_IROTH)  # только чтение
     for old in sorted(backup_dir.glob(f"{PREFIX}*.sqlite3"))[:-keep]:
+        os.chmod(old, stat.S_IRUSR | stat.S_IWUSR)  # снять защиту только при плановой ротации
         old.unlink()
     logger.info("Backup created: %s", target.name)
     return target
@@ -68,7 +75,8 @@ def restore(backup_file: Path, db_path: Path) -> Path:
     safety = db_path.with_name(f"{db_path.name}.before-restore-{datetime.now():%Y%m%d-%H%M%S}")
     if db_path.exists():
         shutil.copy2(db_path, safety)
-    shutil.copy2(backup_file, db_path)
+    # copyfile, а не copy2: копия только для чтения, и права нельзя переносить на рабочую базу.
+    shutil.copyfile(backup_file, db_path)
     if not check(db_path):
         raise RuntimeError("После восстановления база не прошла проверку")
     return safety
@@ -79,6 +87,39 @@ def seconds_until(now: datetime, at: tuple[int, int] = DAILY_TIME) -> float:
     if target <= now:
         target += timedelta(days=1)
     return (target - now).total_seconds()
+
+
+def latest_backup(backup_dir: Path) -> Path | None:
+    files = sorted(backup_dir.glob(f"{PREFIX}*.sqlite3"))
+    return files[-1] if files else None
+
+
+def backup_is_due(backup_dir: Path, now: datetime, max_age: timedelta = timedelta(hours=24)) -> bool:
+    """Нужна ли копия сейчас: копий нет или последняя старше суток (сервер спал в 02:30)."""
+    latest = latest_backup(backup_dir)
+    return latest is None or now - datetime.fromtimestamp(latest.stat().st_mtime) > max_age
+
+
+def record_status(db_path: Path, status: str, detail: str = "", now: datetime | None = None) -> None:
+    """Записывает итог в app_settings, чтобы админка увидела успех или сбой."""
+    value = f"{(now or datetime.now()).isoformat(timespec='seconds')}|{status}|{detail[:200]}"
+    try:
+        with closing(sqlite3.connect(db_path, timeout=30)) as conn, conn:
+            conn.execute("INSERT OR REPLACE INTO app_settings (key, value) VALUES ('backup_status', ?)", (value,))
+    except sqlite3.Error as exc:  # статус не главное: сама копия уже сделана или ошибка уже в логе
+        logger.error("Could not record backup status: %s", exc)
+
+
+def run_backup(db_path: Path, backup_dir: Path) -> Path | None:
+    """Копия с записью статуса; ошибка не роняет сервис, а видна в логе и в админке."""
+    try:
+        target = make_backup(db_path, backup_dir)
+    except (OSError, sqlite3.Error, RuntimeError) as exc:
+        logger.error("Backup failed: %s", exc)
+        record_status(db_path, "failed", str(exc))
+        return None
+    record_status(db_path, "ok", target.name)
+    return target
 
 
 def main() -> None:
@@ -103,12 +144,13 @@ def main() -> None:
     if not args.daily:
         print(f"Копия создана: {make_backup(db_path, backup_dir)}")
         return
+    logger.info("Daily backups at %02d:%02d into %s, keep %d", *DAILY_TIME, backup_dir, KEEP_DAYS)
+    if backup_is_due(backup_dir, datetime.now()):
+        logger.info("No backup in the last 24 hours — making one now")
+        run_backup(db_path, backup_dir)
     while True:
         time.sleep(seconds_until(datetime.now()))
-        try:
-            make_backup(db_path, backup_dir)
-        except (OSError, sqlite3.Error, RuntimeError) as exc:
-            logger.error("Backup failed: %s", exc)
+        run_backup(db_path, backup_dir)
 
 
 if __name__ == "__main__":

@@ -14,6 +14,7 @@ PENDING_GROUP_ID = "pending_group_chat_id"
 PENDING_GROUP_TITLE = "pending_group_title"
 PENDING_GROUP_IS_FORUM = "pending_group_is_forum"
 PUBLISH_STATUS = "site_publish_status"
+BACKUP_STATUS = "backup_status"
 
 
 def get_value(session: Session, key: str, default: str = "") -> str:

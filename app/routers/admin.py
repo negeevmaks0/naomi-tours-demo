@@ -24,7 +24,7 @@ from app.database import session_scope
 from app.models import Application, Tour
 from app.models.application import STATUS_APPROVED, STATUS_NEW, STATUS_REJECTED
 from app.routers.pages import get_app_settings, templates
-from app.services import app_settings, publisher, telegram_group, tour_admin
+from app.services import app_settings, health, publisher, telegram_group, tour_admin
 from app.services import tours as tour_service
 
 logger = logging.getLogger(__name__)
@@ -164,8 +164,10 @@ async def get_bot(settings: Settings = Depends(get_app_settings)) -> AsyncIterat
 
 def _render(request: Request, name: str, context: dict, status_code: int = 200):
     notice = NOTICES.get(request.query_params.get("done", ""))
-    return templates.TemplateResponse(request, f"admin/{name}", {"notice": notice, **context},
-                                      status_code=status_code)
+    jobs = health.system_state(request.app.state.settings) if context.get("active") else []
+    return templates.TemplateResponse(request, f"admin/{name}",
+                                      {"notice": notice, "jobs": jobs, "job_problems": [j for j in jobs if not j.ok],
+                                       **context}, status_code=status_code)
 
 
 @router.get("/login", response_class=HTMLResponse)
@@ -370,7 +372,7 @@ def tours_page(request: Request, settings: Settings = Depends(require_admin)):
     running = [t for t in tours if not t.is_public(today) and not t.is_finished(today)]
     finished = [t for t in reversed(tours) if t.is_finished(today)]
     return _render(request, "tours.html", {"upcoming": upcoming, "running": running, "finished": finished,
-                                           "active": "tours", "publish": publisher.last_status(),
+                                           "active": "tours",
                                            **_group_context()})
 
 
@@ -421,9 +423,10 @@ async def save_tour(
         with session_scope() as session:
             existing = session.get(Tour, tour_id) if tour_id else None
             current_transport = existing.transport if existing else None
+            current_start = existing.start_date if existing else None
             old_topic_name = telegram_group.topic_name(existing) if existing else None
             was_visible = bool(existing and existing.listed and existing.is_public(tour_service.current_date()))
-        fields = tour_admin.validate(form, current_transport)
+        fields = tour_admin.validate(form, current_transport, current_start)
         with session_scope() as session:
             tour = session.get(Tour, tour_id) if tour_id else None
             is_new = tour is None

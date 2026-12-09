@@ -37,7 +37,12 @@
 </details>
 {% endif %}
 
-{% if publish %}
-<p class="admin-hint">Последнее обновление сайта: {% if publish[1] == "published" %}опубликовано{% elif publish[1] == "nothing" %}изменений не было{% else %}<span class="admin-error-inline">ошибка — сообщите разработчику</span>{% endif %}.</p>
+{% if jobs %}
+<h2 class="admin-h2">Состояние</h2>
+<ul class="admin-jobs">
+  {% for job in jobs %}
+  <li class="{{ 'ok' if job.ok else 'problem' }}"><span>{{ job.name }}</span> — {{ job.text }}</li>
+  {% endfor %}
+</ul>
 {% endif %}
 {% endblock %}

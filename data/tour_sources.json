@@ -1,0 +1,363 @@
+{
+  "_comment": "Внутренний список источников туров (не публикуется на сайте).",
+  "checked_at": "2026-12-09",
+  "tours": {
+    "georgia_2027_03": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 1584,
+        "title": "Грузия авиатур 20-27 марта"
+      },
+      "messages": [
+        {
+          "id": 1585,
+          "date": "2026-10-07",
+          "what": "программа, цены, что входит",
+          "link": "https://t.me/toursgermany/1585"
+        },
+        {
+          "id": 2104,
+          "date": "2026-11-02",
+          "what": "страховки",
+          "link": "https://t.me/toursgermany/2104"
+        },
+        {
+          "id": 2238,
+          "date": "2026-11-15",
+          "what": "актуальные цены страховок и багажа",
+          "link": "https://t.me/toursgermany/2238"
+        }
+      ]
+    },
+    "andalusia_2027_03": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 1663,
+        "title": "Авиа - Южная Испания 4.03 - 7.03 (Андалусия)"
+      },
+      "messages": [
+        {
+          "id": 1664,
+          "date": "2026-10-12",
+          "what": "анонс и фото",
+          "link": "https://t.me/toursgermany/1664"
+        },
+        {
+          "id": 1665,
+          "date": "2026-10-12",
+          "what": "перелёт и программа по дням",
+          "link": "https://t.me/toursgermany/1665"
+        },
+        {
+          "id": 1666,
+          "date": "2026-10-12",
+          "what": "стоимость, что входит, доплаты",
+          "link": "https://t.me/toursgermany/1666"
+        },
+        {
+          "id": 1932,
+          "date": "2026-10-22",
+          "what": "повтор стоимости",
+          "link": "https://t.me/toursgermany/1932"
+        }
+      ]
+    },
+    "lloret_2027_06": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 2371,
+        "title": "28.06 -08.07 Испания 9 дней на море"
+      },
+      "messages": [
+        {
+          "id": 2372,
+          "date": "2026-11-19",
+          "what": "программа, отель, цены (изменено позже)",
+          "link": "https://t.me/toursgermany/2372"
+        },
+        {
+          "id": 2373,
+          "date": "2026-11-19",
+          "what": "описание курорта",
+          "link": "https://t.me/toursgermany/2373"
+        }
+      ]
+    },
+    "lisbon_2027_01": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 1607,
+        "title": "Авиа Лиссабон 29.01- 1.02 (№2)"
+      },
+      "messages": [
+        {
+          "id": 1608,
+          "date": "2026-10-10",
+          "what": "программа, перелёты, цены",
+          "link": "https://t.me/toursgermany/1608"
+        },
+        {
+          "id": 1563,
+          "date": "2026-10-06",
+          "what": "открытие второй группы 29.01–01.02.2027 (тема Лиссабон №1)",
+          "link": "https://t.me/toursgermany/1563"
+        },
+        {
+          "id": 2250,
+          "date": "2026-11-15",
+          "what": "актуальные цены страховки и багажа",
+          "link": "https://t.me/toursgermany/2250"
+        },
+        {
+          "id": 2611,
+          "date": "2026-12-01",
+          "what": "вечер фаду 25 €",
+          "link": "https://t.me/toursgermany/2611"
+        }
+      ]
+    },
+    "lisbon_2027_01a": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 1362,
+        "title": "АВИА тур 15.01-18.01 Лиссабон с Вероникой"
+      },
+      "messages": [
+        {
+          "id": 1363,
+          "date": "2026-09-29",
+          "what": "программа, перелёты, цены",
+          "link": "https://t.me/toursgermany/1363"
+        },
+        {
+          "id": 2247,
+          "date": "2026-11-15",
+          "what": "актуальные цены страховки и багажа",
+          "link": "https://t.me/toursgermany/2247"
+        },
+        {
+          "id": 2612,
+          "date": "2026-12-01",
+          "what": "вечер фаду 25 €",
+          "link": "https://t.me/toursgermany/2612"
+        }
+      ]
+    },
+    "erfurt_2026_12": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 1306,
+        "title": "13.12 Рождественский Эрфурт"
+      },
+      "messages": [
+        {
+          "id": 2174,
+          "date": "2026-11-06",
+          "what": "программа и цены",
+          "link": "https://t.me/toursgermany/2174"
+        },
+        {
+          "id": 2634,
+          "date": "2026-12-03",
+          "what": "фото",
+          "link": "https://t.me/toursgermany/2634"
+        },
+        {
+          "id": 2705,
+          "date": "2026-12-07",
+          "what": "поездка состоится",
+          "link": "https://t.me/toursgermany/2705"
+        }
+      ]
+    },
+    "mainz_2026_12": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 1734,
+        "title": "19.12 - Магия рождественского Майнца"
+      },
+      "messages": [
+        {
+          "id": 1735,
+          "date": "2026-10-14",
+          "what": "описание, время, цены",
+          "link": "https://t.me/toursgermany/1735"
+        }
+      ]
+    },
+    "bamberg_2026_12": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 2011,
+        "title": "19 декабря - Рождественская поездка: Бамберг и Vierzehnheiligen"
+      },
+      "messages": [
+        {
+          "id": 2012,
+          "date": "2026-10-28",
+          "what": "программа и цены",
+          "link": "https://t.me/toursgermany/2012"
+        },
+        {
+          "id": 2767,
+          "date": "2026-12-08",
+          "what": "скорее всего не состоится (тема Майнца)",
+          "link": "https://t.me/toursgermany/2767"
+        }
+      ]
+    },
+    "strasbourg_2026_12": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 2164,
+        "title": "Страссбург 27.12"
+      },
+      "messages": [
+        {
+          "id": 2166,
+          "date": "2026-11-05",
+          "what": "описание и цены",
+          "link": "https://t.me/toursgermany/2166"
+        }
+      ]
+    },
+    "netherlands_2027_04": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 2743,
+        "title": "10-11.04 Нидерланды, Кейкенхоф"
+      },
+      "messages": [
+        {
+          "id": 2744,
+          "date": "2026-12-07",
+          "what": "описание и цены",
+          "link": "https://t.me/toursgermany/2744"
+        }
+      ]
+    },
+    "north_2027_04": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 2026,
+        "title": "30.04 - 03.05 СЕВЕРНАЯ ГЕРМАНИЯ И КОПЕНГАГЕН"
+      },
+      "messages": [
+        {
+          "id": 2027,
+          "date": "2026-10-29",
+          "what": "программа по дням и цены",
+          "link": "https://t.me/toursgermany/2027"
+        },
+        {
+          "id": 2028,
+          "date": "2026-10-29",
+          "what": "города выезда",
+          "link": "https://t.me/toursgermany/2028"
+        }
+      ]
+    },
+    "provence_2027_06": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 2270,
+        "title": "ФИОЛЕТОВО-ОРАНЖЕВЫЙ ПРОВАНС 17/18 – 24 июня 2027 года"
+      },
+      "messages": [
+        {
+          "id": 2271,
+          "date": "2026-11-16",
+          "what": "описание и цены",
+          "link": "https://t.me/toursgermany/2271"
+        },
+        {
+          "id": 2585,
+          "date": "2026-11-29",
+          "what": "депозит",
+          "link": "https://t.me/toursgermany/2585"
+        }
+      ]
+    },
+    "croatia_2027_06": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 2299,
+        "title": "МОРЕ.27.06-06.07 Хорватия"
+      },
+      "messages": [
+        {
+          "id": 2377,
+          "date": "2026-11-19",
+          "what": "программа, отель, цены",
+          "link": "https://t.me/toursgermany/2377"
+        },
+        {
+          "id": 2378,
+          "date": "2026-11-19",
+          "what": "раннее бронирование",
+          "link": "https://t.me/toursgermany/2378"
+        },
+        {
+          "id": 2519,
+          "date": "2026-11-26",
+          "what": "кондиционеров нет",
+          "link": "https://t.me/toursgermany/2519"
+        },
+        {
+          "id": 2521,
+          "date": "2026-11-26",
+          "what": "второе место в автобусе",
+          "link": "https://t.me/toursgermany/2521"
+        },
+        {
+          "id": 2657,
+          "date": "2026-12-04",
+          "what": "трёхместные номера",
+          "link": "https://t.me/toursgermany/2657"
+        }
+      ]
+    },
+    "lloret_2027_07": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 2368,
+        "title": "Испания с 09.07 по 18.07"
+      },
+      "messages": [
+        {
+          "id": 2369,
+          "date": "2026-11-19",
+          "what": "программа, отель, цены",
+          "link": "https://t.me/toursgermany/2369"
+        },
+        {
+          "id": 2658,
+          "date": "2026-12-04",
+          "what": "реконструкция отеля",
+          "link": "https://t.me/toursgermany/2658"
+        }
+      ]
+    },
+    "valkenburg_2026_12": {
+      "group": "ЭКСКУРСИИ ИЗ ГЕРМАНИИ (@toursgermany)",
+      "topic": {
+        "id": 1212,
+        "title": "5.12- 6.12 Рождественский рынок в пещерах Valkenburg+ Маастрихт, Дюссельдорф"
+      },
+      "messages": [
+        {
+          "id": 1213,
+          "date": "2026-09-20",
+          "what": "описание и цены",
+          "link": "https://t.me/toursgermany/1213"
+        },
+        {
+          "id": 2613,
+          "date": "2026-12-02",
+          "what": "программа",
+          "link": "https://t.me/toursgermany/2613"
+        }
+      ]
+    }
+  }
+}

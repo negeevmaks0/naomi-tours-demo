@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import logging
+import re
 from html import escape
 
 from aiogram import Bot
@@ -28,8 +29,37 @@ def make_bot(settings: Settings) -> Bot:
     return Bot(settings.bot_token, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
 
 
+_TITLE_BREAK = re.compile(r"\s*[:—–(,.!?;]\s*|\s+-\s+")
+SHORT_TITLE_MAX = 32
+
+
+def short_title(title: str) -> str:
+    """Основная часть названия: до первого знака препинания («Хорватия: 8 дней…» → «Хорватия»).
+
+    Если первая часть — одно служебное слово («Авиа — Южная Испания»), берётся следующая.
+    """
+    parts = [part for part in _TITLE_BREAK.split(title.strip()) if part]
+    if not parts:
+        return title.strip()[:SHORT_TITLE_MAX]
+    short = parts[0]
+    if len(short) < 6 and len(parts) > 1:
+        short = parts[1]
+    if len(short) > SHORT_TITLE_MAX:
+        short = short[: SHORT_TITLE_MAX - 1].rstrip() + "…"
+    return short
+
+
+def short_dates(start, end) -> str:
+    """13.12 · 15–18.01 · 27.06–06.07 — без года: темы и так относятся к ближайшим поездкам."""
+    if start == end:
+        return f"{start:%d.%m}"
+    if (start.year, start.month) == (end.year, end.month):
+        return f"{start.day:02d}–{end:%d.%m}"
+    return f"{start:%d.%m}–{end:%d.%m}"
+
+
 def topic_name(tour: Tour) -> str:
-    name = f"{tour.title} · {format_date_range(tour.start_date, tour.end_date)}"
+    name = f"{short_title(tour.title)} · {short_dates(tour.start_date, tour.end_date)}"
     return name if len(name) <= TOPIC_NAME_LIMIT else name[: TOPIC_NAME_LIMIT - 1] + "…"
 
 

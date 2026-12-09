@@ -24,6 +24,9 @@
   {% endblock %}
   <main class="admin-wrap admin-main">
     {% if notice %}<p class="admin-notice {{ notice[0] }}" role="status">{{ notice[1] }}</p>{% endif %}
+    {% for job in job_problems %}
+    <p class="admin-notice error" role="alert">{{ job.name }}: {{ job.text }}. Сообщите разработчику.</p>
+    {% endfor %}
     {% block content %}{% endblock %}
   </main>
 </body>

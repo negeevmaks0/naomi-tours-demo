@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from app.config import UPLOADS_DIR
 from app.models import Tour
+from app.services import tours as tour_service
 
 TRANSPORTS = ("Автобус", "Авиа")
 MAX_PHOTO_BYTES = 10 * 1024 * 1024
@@ -79,7 +80,8 @@ def program_to_text(program: list[dict]) -> str:
     return "\n".join(f"{p['title']}: {p['text']}" if p.get("text") else p["title"] for p in program)
 
 
-def validate(form: TourForm, current_transport: str | None = None) -> dict:
+def validate(form: TourForm, current_transport: str | None = None, current_start: date | None = None,
+             today: date | None = None) -> dict:
     """Проверяет форму и возвращает поля модели Tour. Ошибки — понятным языком.
 
     current_transport — транспорт тура до правки: значение вне списка (например, «Авиа (Ryanair)»)
@@ -98,6 +100,10 @@ def validate(form: TourForm, current_transport: str | None = None) -> dict:
         errors.append("Укажите даты начала и окончания.")
     if start and end and end < start:
         errors.append("Дата окончания раньше даты начала.")
+    # Тур с наступившей датой начала сразу снимается с сайта и из бота. Новую дату в прошлом почти
+    # всегда ставят по ошибке; у уже прошедшего тура можно править остальное, не трогая дату.
+    if start and start != current_start and start <= (today or tour_service.current_date()):
+        errors.append("Дата начала уже наступила — такой тур сразу пропадёт с сайта. Проверьте дату.")
     if form.transport not in TRANSPORTS and not (current_transport and form.transport == current_transport):
         errors.append("Выберите транспорт.")
     if len(form.title) > 200:

@@ -10,7 +10,7 @@ import logging
 import subprocess
 import sys
 import threading
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from app.config import PROJECT_ROOT, Settings
@@ -27,15 +27,16 @@ def _run(args: list[str], cwd: Path) -> subprocess.CompletedProcess:
                           errors="replace", timeout=COMMAND_TIMEOUT)
 
 
-def _record(status: str) -> None:
-    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+def _record(status: str, detail: str = "") -> None:
+    stamp = datetime.now().isoformat(timespec="seconds")  # местное время сервера (TZ=Europe/Berlin)
     with session_scope() as session:
-        app_settings.set_value(session, app_settings.PUBLISH_STATUS, f"{stamp}|{status}")
+        app_settings.set_value(session, app_settings.PUBLISH_STATUS, f"{stamp}|{status}|{detail[:200]}")
 
 
 def publish_now(settings: Settings) -> str:
     """Синхронная публикация. Возвращает статус: published / nothing / failed."""
     repo = Path(settings.site_repo_dir)
+    detail = ""
     with _lock:
         try:
             pull = _run(["git", "pull", "--rebase", "--quiet"], repo)
@@ -58,8 +59,8 @@ def publish_now(settings: Settings) -> str:
                 status = "published"
         except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
             logger.error("Site publish failed: %s", exc)
-            status = "failed"
-    _record(status)
+            status, detail = "failed", str(exc)
+    _record(status, detail)
     logger.info("Site publish: %s", status)
     return status
 
@@ -78,7 +79,7 @@ def last_status() -> tuple[str, str] | None:
         raw = app_settings.get_value(session, app_settings.PUBLISH_STATUS)
     if "|" not in raw:
         return None
-    stamp, status = raw.split("|", 1)
+    stamp, status = raw.split("|", 2)[:2]
     return stamp, status
 
 

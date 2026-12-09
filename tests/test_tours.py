@@ -36,7 +36,8 @@ def test_georgia_keeps_source_dates():
 def test_finished_tour_hidden_but_kept_in_db(db):
     public_codes = {t.tour_code for t in tour_service.list_public_tours(db, TODAY)}
     assert "burgundy_2026_11" not in public_codes
-    assert "burgundy_2027_11" in public_codes
+    assert "valkenburg_2026_12" in public_codes  # 5–6.12 ещё впереди при TODAY = 21.11
+    assert "valkenburg_2026_12" not in {t.tour_code for t in tour_service.list_public_tours(db, date(2026, 12, 7))}
     assert db.scalar(select(Tour).where(Tour.tour_code == "burgundy_2026_11")) is not None
 
 
@@ -77,14 +78,15 @@ def test_build_start_link():
 
 def test_format_date_range():
     assert tour_service.format_date_range(date(2027, 3, 20), date(2027, 3, 27)) == "20–27 марта 2027"
+    assert tour_service.format_date_range(date(2026, 12, 13), date(2026, 12, 13)) == "13 декабря 2026"
     assert (tour_service.format_date_range(date(2027, 6, 28), date(2027, 7, 8))
             == "28 июня — 8 июля 2027")
 
 
 def test_unlisted_tour_kept_and_reachable(db):
     codes = {t.tour_code for t in tour_service.list_public_tours(db, TODAY)}
-    assert "lisbon_2027_01" not in codes
-    assert tour_service.find_public_tour(db, "lisbon_2027_01", TODAY).status is tour_service.LookupStatus.OK
+    assert "bamberg_2026_12" not in codes
+    assert tour_service.find_public_tour(db, "bamberg_2026_12", TODAY).status is tour_service.LookupStatus.OK
 
 
 def test_init_db_adds_listed_column_to_old_database(tmp_path):
@@ -106,3 +108,30 @@ def test_init_db_adds_listed_column_to_old_database(tmp_path):
         cols = [row[1] for row in c.exec_driver_sql("PRAGMA table_info(tours)")]
     engine.dispose()
     assert {"listed", "source", "forum_topic_id"} <= set(cols)
+
+
+def test_reset_to_seed_restores_admin_edited_tour(db):
+    from app.services.seed import reset_to_seed
+    tour = db.scalar(select(Tour).where(Tour.tour_code == "lisbon_2027_01"))
+    tour.title, tour.listed, tour.source, tour.forum_topic_id = "Правка из админки", False, "admin", 6
+    db.flush()
+    assert reset_to_seed(db, load_seed_records(), ["lisbon_2027_01"]) == ["lisbon_2027_01"]
+    assert (tour.title, tour.listed, tour.source) == ("Авиатур в Лиссабон (группа №2)", True, "seed")
+    assert tour.forum_topic_id == 6  # тема в группе сохраняется
+    import pytest
+    with pytest.raises(ValueError):
+        reset_to_seed(db, load_seed_records(), ["no_such_tour"])
+
+
+def test_seed_is_clean_and_every_tour_has_a_source():
+    import json
+    import re
+    from app.config import PROJECT_ROOT
+    raw = (PROJECT_ROOT / "data" / "seed_tours.json").read_text(encoding="utf-8")
+    for forbidden in ("IBAN", "PayPal", "PAYPAL", "@gmx", "@gmail", "+49", "Laperie"):
+        assert forbidden not in raw
+    assert not re.search(r"\b01[5-7]\d{7,}", raw)  # немецкие мобильные номера
+    sources = json.loads((PROJECT_ROOT / "data" / "tour_sources.json").read_text(encoding="utf-8"))["tours"]
+    for record in load_seed_records():
+        if record["listed"] and not record["dates_are_demo"] and record["tour_code"] != "burgundy_2026_11":
+            assert record["tour_code"] in sources, record["tour_code"]
