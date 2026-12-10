@@ -261,3 +261,24 @@ a.tile:hover { border-color: var(--accent); }
 .app-facts { list-style: none; padding: 0; margin: 0; display: grid; gap: 2px; font-size: .95rem; }
 .app-tile .actions { margin-top: auto; padding-top: 6px; align-items: center; }
 .app-tile .app-comment { margin: 0; }
+
+/* --- Правило акцента: оранжевый только там, где нужно внимание --- */
+a, .tbl a, .app-tile-name, .admin-link { text-decoration: none; }
+.tbl a, .app-tile-name, .person-link { color: #2f6fb3; }
+.tbl a:hover, .app-tile-name:hover { color: #1f5590; text-decoration: none; }
+[data-theme="dark"] .tbl a, [data-theme="dark"] .app-tile-name { color: #7fb2ea; }
+.side nav a.on { background: rgba(255,255,255,.08); color: #fff; box-shadow: inset 3px 0 0 var(--accent); }
+.side nav a.on .nav-badge { background: var(--accent); color: #fff; }
+.switch:checked { background: #3f8f5f; }
+[data-theme="dark"] .switch:checked { background: #3f8f5f; }
+.side-site { color: #9fb3c6; text-decoration: none; font-size: .88rem; padding: 0 8px 16px 56px; margin-top: -12px; }
+.side-site:hover { color: #fff; }
+.side-foot { padding: 12px 4px; gap: 8px; justify-items: start; }
+.side-foot form { margin: 0; }
+.side-logout { background: none; border: 1px solid rgba(255,255,255,.14); color: #9fb3c6; border-radius: 8px; padding: 6px 14px; font: inherit; font-size: .88rem; cursor: pointer; }
+.side-logout:hover { color: #fff; border-color: rgba(255,255,255,.3); }
+.theme-pill { border-radius: 8px; padding: 6px 14px; }
+.panel-hint { color: var(--muted); font-size: .9rem; margin: -4px 0 12px; }
+.tour-title, .tours-table .title-cell a, .tbl .title-cell a { font-family: inherit; font-weight: 600; }
+.tbl .title-cell { min-width: 280px; }
+.tbl .title-cell b { font-weight: 600; }

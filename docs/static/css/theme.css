@@ -38,8 +38,8 @@ body.admin { --sand: #eef1f5; --line: #dfe4ea; --muted: #66717e; }
 [data-theme="dark"] .st-new { background: rgba(226,112,58,.18); color: #ffb88f; }
 [data-theme="dark"] .q-list li, [data-theme="dark"] .settings-code { background: #0f151c; }
 [data-theme="dark"] .switch { background: #3a4757; }
-[data-theme="dark"] .switch:checked { background: var(--accent); }
-[data-theme="dark"] .tbl a, [data-theme="dark"] .app-name a, [data-theme="dark"] a.row-title { color: var(--heading); }
+[data-theme="dark"] .switch:checked { background: #3f8f5f; }
+[data-theme="dark"] .tbl a, [data-theme="dark"] .app-name a, [data-theme="dark"] a.row-title { color: #7fb2ea; }
 [data-theme="dark"] .card, [data-theme="dark"] .block { background: var(--surface); }
 .header-inner .nav { margin-left: auto; }
 @media (max-width: 560px) { .header-inner .theme-toggle { width: 32px; height: 32px; } }
@@ -57,3 +57,8 @@ body.admin { --sand: #eef1f5; --line: #dfe4ea; --muted: #66717e; }
 /* Тёмная тема: меню заметно отличается от рабочей области */
 [data-theme="dark"] .side, [data-theme="dark"] .side-bar { background: #1b2431; border-right: 1px solid #2a3544; }
 [data-theme="dark"] body.admin { --sand: #0d1117; }
+/* Тёмная тема сайта: номера шагов и подвал заметно отделены */
+[data-theme="dark"] .step-num { background: var(--accent); box-shadow: 0 0 0 4px var(--surface), 0 0 0 5px rgba(255,255,255,.18); }
+[data-theme="dark"] .site-footer { background: #070b11; border-top-color: var(--accent); }
+[data-theme="dark"] .steps li, [data-theme="dark"] .faq details, [data-theme="dark"] .cal-month, [data-theme="dark"] .country-card,
+[data-theme="dark"] .feature, [data-theme="dark"] .flow li, [data-theme="dark"] .panel-soft, [data-theme="dark"] .stats-strip > div { border-color: rgba(255,255,255,.08); }
