@@ -2,8 +2,6 @@
 .theme-toggle { border: 0; background: none; cursor: pointer; width: 38px; height: 38px; border-radius: 50%;
   display: inline-grid; place-items: center; font-size: 1.05rem; color: var(--heading); }
 .theme-toggle:hover { background: rgba(127, 127, 127, .15); }
-.theme-toggle .dark-ico, [data-theme="dark"] .theme-toggle .light-ico { display: none; }
-[data-theme="dark"] .theme-toggle .dark-ico { display: inline; }
 
 /* Админка — своя, более холодная палитра, чтобы не путать с сайтом */
 body.admin { --sand: #eef1f5; --line: #dfe4ea; --muted: #66717e; }
@@ -44,6 +42,18 @@ body.admin { --sand: #eef1f5; --line: #dfe4ea; --muted: #66717e; }
 [data-theme="dark"] .tbl a, [data-theme="dark"] .app-name a, [data-theme="dark"] a.row-title { color: var(--heading); }
 [data-theme="dark"] .card, [data-theme="dark"] .block { background: var(--surface); }
 .header-inner .nav { margin-left: auto; }
-.side .theme-toggle { color: #cfdae5; justify-self: start; }
 @media (max-width: 560px) { .header-inner .theme-toggle { width: 32px; height: 32px; } }
 [data-theme="dark"] .lead, [data-theme="dark"] .app-comment { color: #c3ccd6; }
+/* Переключатель темы: монохромные иконки; в админке — «таблетка» с подписью */
+.theme-toggle svg, .theme-pill svg { display: block; }
+.theme-toggle .dark-ico, .theme-pill .dark-ico { display: none; }
+[data-theme="dark"] .theme-toggle .dark-ico, [data-theme="dark"] .theme-pill .dark-ico { display: block; }
+[data-theme="dark"] .theme-pill span.dark-ico { display: inline; }
+[data-theme="dark"] .theme-toggle .light-ico, [data-theme="dark"] .theme-pill .light-ico { display: none; }
+.theme-toggle { color: var(--heading); border: 1px solid var(--line); background: var(--surface); }
+.theme-pill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid rgba(255,255,255,.14); background: rgba(255,255,255,.06);
+  color: #cfdae5; border-radius: 999px; padding: 7px 14px; font: inherit; font-size: .88rem; cursor: pointer; justify-self: start; }
+.theme-pill:hover { background: rgba(255,255,255,.12); }
+/* Тёмная тема: меню заметно отличается от рабочей области */
+[data-theme="dark"] .side, [data-theme="dark"] .side-bar { background: #1b2431; border-right: 1px solid #2a3544; }
+[data-theme="dark"] body.admin { --sand: #0d1117; }
