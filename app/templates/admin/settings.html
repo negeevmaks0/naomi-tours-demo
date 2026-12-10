@@ -1,8 +1,10 @@
 {% extends "admin/base.html" %}
 {% block title %}Настройки{% endblock %}
-{% macro toggle(key) %}
-<label class="switch-row"><span>{{ labels[key] }}</span>
-  <input type="checkbox" name="{{ key }}" value="1" class="switch"{% if values[key] == '1' %} checked{% endif %}></label>
+{% macro toggle(section, key) %}
+<form class="switch-line" method="post" action="{{ base }}/admin/settings/{{ section }}">
+  <input type="checkbox" name="{{ key }}" value="1" class="switch" id="opt-{{ key }}"{% if values[key] == '1' %} checked{% endif %} onchange="this.form.submit()">
+  <label for="opt-{{ key }}">{{ labels[key] }}</label>
+</form>
 {% endmacro %}
 {% macro text(key, type='text', placeholder='') %}
 <label class="field"><span>{{ labels[key] }}</span>
@@ -10,11 +12,9 @@
 {% endmacro %}
 {% block content %}
 <h1 class="admin-h1">Настройки</h1>
-<nav class="settings-tabs">
-  <a href="#contacts">Контакты</a><a href="#form">Заявка в боте</a><a href="#notify">Уведомления</a><a href="#group">Группа</a>
-</nav>
+<div class="settings-grid">
 
-<form id="contacts" class="panel settings-form" method="post" action="{{ base }}/admin/settings/contacts">
+<form class="panel" method="post" action="{{ base }}/admin/settings/contacts">
   <h2>Контакты на сайте</h2>
   <div class="field-grid">
     {{ text('organizer_name', placeholder='Имя и фамилия') }}
@@ -23,55 +23,64 @@
     {{ text('organizer_telegram', placeholder='username') }}
   </div>
   <label class="field"><span>{{ labels['organizer_about'] }}</span>
-    <textarea class="admin-input" name="organizer_about" rows="4">{{ values['organizer_about'] }}</textarea></label>
+    <textarea class="admin-input" name="organizer_about" rows="3">{{ values['organizer_about'] }}</textarea></label>
   <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
 </form>
 
-<form id="form" class="panel settings-form" method="post" action="{{ base }}/admin/settings/form">
-  <h2>Заявка в боте</h2>
-  {{ toggle('ask_phone') }}{{ toggle('ask_party') }}{{ toggle('ask_rooms') }}
-  <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
-</form>
-
-<section id="notify" class="panel settings-form">
-  <h2>Уведомления о заявках</h2>
-  <form method="post" action="{{ base }}/admin/settings/notify">
-    {{ toggle('notify_applications') }}
-    <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
+<section class="panel">
+  <h2>Анкета в боте</h2>
+  {% for section, key in [('form', 'ask_phone'), ('form', 'ask_party'), ('form', 'ask_rooms')] %}
+  <form class="switch-line" method="post" action="{{ base }}/admin/settings/form">
+    {% for other in ['ask_phone', 'ask_party', 'ask_rooms'] if other != key and values[other] == '1' %}<input type="hidden" name="{{ other }}" value="1">{% endfor %}
+    <input type="checkbox" name="{{ key }}" value="1" class="switch" id="opt-{{ key }}"{% if values[key] == '1' %} checked{% endif %} onchange="this.form.submit()">
+    <label for="opt-{{ key }}">{{ labels[key] }}</label>
   </form>
-  <h3>Получатели</h3>
+  {% endfor %}
+  <h3>Свои вопросы</h3>
+  <ul class="q-list">
+    {% for q in questions %}
+    <li><span>{{ q }}</span>
+      <form method="post" action="{{ base }}/admin/settings-questions/{{ loop.index0 }}/delete"><button class="icon-btn" type="submit" title="Удалить">✕</button></form></li>
+    {% endfor %}
+  </ul>
+  <form class="q-add" method="post" action="{{ base }}/admin/settings-questions">
+    <input class="admin-input" name="question" placeholder="Например: Нужен ли трансфер из аэропорта?" maxlength="200" required>
+    <button class="admin-btn small" type="submit">Добавить</button>
+  </form>
+</section>
+
+<section class="panel">
+  <h2>Уведомления</h2>
+  {{ toggle('notify', 'notify_applications') }}
   <ul class="recipients">
     {% for admin in admins %}
     <li><span class="avatar">{{ admin.name[:1] }}</span>
-      <span class="who"><b>{{ admin.name }}</b><small>{% if admin.username %}@{{ admin.username }} · {% endif %}ID {{ admin.id }}</small></span>
-      <form method="post" action="{{ base }}/admin/settings-admins/{{ admin.id }}/remove"><button class="admin-btn small" type="submit">Отключить</button></form></li>
+      <span class="who"><b>{{ admin.name }}</b>{% if admin.username %}<small>@{{ admin.username }}</small>{% endif %}</span>
+      <form method="post" action="{{ base }}/admin/settings-admins/{{ admin.id }}/remove"><button class="icon-btn" type="submit" title="Отключить">✕</button></form></li>
     {% endfor %}
     {% if env_admin_chat and env_admin_chat not in admins|map(attribute='id') %}
-    <li><span class="avatar">#</span><span class="who"><b>Чат из .env</b><small>ID {{ env_admin_chat }}</small></span></li>
+    <li><span class="avatar">#</span><span class="who"><b>Чат из настроек сервера</b></span></li>
     {% endif %}
-    {% if not admins and not env_admin_chat %}<li class="empty">Никто не подключён</li>{% endif %}
   </ul>
   <div class="connect-row">
-    {% if bot_link %}<a class="admin-btn primary small" href="{{ bot_link }}" target="_blank" rel="noopener">+ Подключить мой Telegram</a>{% endif %}
-    <span class="muted">или команда боту</span> <code class="settings-code">/admin {{ code }}</code>
-    <form method="post" action="{{ base }}/admin/settings-code"><button class="admin-link" type="submit" title="Старый код перестанет действовать">Новый код</button></form>
+    {% if bot_link %}<a class="admin-btn primary small" href="{{ bot_link }}" target="_blank" rel="noopener">+ Подключить Telegram</a>{% endif %}
+    <code class="settings-code" title="Или отправьте боту эту команду">/admin {{ code }}</code>
   </div>
 </section>
 
-<section id="group" class="panel settings-form">
+<section class="panel">
   <h2>Группа участников</h2>
   {% if group %}
-  <div class="group-line ok"><span class="dot"></span><b>{{ group.title }}</b><span class="muted">подключена</span>
+  <div class="group-line ok"><span class="dot"></span><b>{{ group.title }}</b>
     <form method="post" action="{{ base }}/admin/group/disconnect"><button class="admin-btn small" type="submit">Отключить</button></form></div>
   {% elif pending_group %}
-  <div class="group-line wait"><span class="dot"></span><b>{{ pending_group.title }}</b><span class="muted">ждёт подключения</span>
+  <div class="group-line wait"><span class="dot"></span><b>{{ pending_group.title }}</b>
     <form method="post" action="{{ base }}/admin/group/connect"><button class="admin-btn primary small" type="submit">Подключить</button></form></div>
   {% else %}
-  <div class="group-line"><span class="dot"></span><b>Не подключена</b><span class="muted">добавьте бота @{{ bot_username }} администратором в группу с «Темами» и обновите страницу</span></div>
+  <div class="group-line"><span class="dot"></span><b>Не подключена</b><small class="muted">добавьте @{{ bot_username }} в группу администратором</small></div>
   {% endif %}
-  <form method="post" action="{{ base }}/admin/settings/group">
-    {{ toggle('auto_group_publish') }}
-    <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
-  </form>
+  {{ toggle('group', 'auto_group_publish') }}
 </section>
+
+</div>
 {% endblock %}

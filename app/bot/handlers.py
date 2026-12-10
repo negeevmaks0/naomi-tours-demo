@@ -69,6 +69,7 @@ class ApplicationForm(StatesGroup):
     people = State()
     children = State()
     rooms = State()
+    custom = State()
     comment = State()
     confirm = State()
 
@@ -235,7 +236,7 @@ async def _show_summary(message: Message, state: FSMContext, username: str | Non
     await state.set_state(ApplicationForm.confirm)
     await message.answer(
         texts.summary(lookup.tour, data["name"], data.get("comment", ""), username, data.get("phone", ""),
-                      data.get("people"), data.get("children"), data.get("rooms")),
+                      data.get("people"), data.get("children"), data.get("rooms"), data.get("answers")),
         reply_markup=confirm_keyboard(),
     )
 
@@ -328,7 +329,9 @@ async def process_name(message: Message, state: FSMContext) -> None:
 
 
 # Шаги анкеты после имени; какие из них спрашивать — переключатели в админке («Настройки»).
-_STEPS = (("phone", "ask_phone"), ("people", "ask_party"), ("rooms", "ask_rooms"), ("comment", None))
+_STEPS = (("phone", "ask_phone"), ("people", "ask_party"), ("rooms", "ask_rooms"), ("custom", None),
+          ("comment", None))
+SKIP_QUESTION = "q:skip"
 
 
 async def _ask_next(message: Message, state: FSMContext, after: str) -> None:
@@ -342,6 +345,14 @@ async def _ask_next(message: Message, state: FSMContext, after: str) -> None:
                 continue
         elif option and not site_options.enabled(option):
             continue
+        if name == "custom":
+            questions = site_options.questions()
+            if not questions:
+                continue
+            await state.update_data(questions=questions, answers=[])
+            await state.set_state(ApplicationForm.custom)
+            await _ask_question(message, questions[0])
+            return
         await state.set_state(getattr(ApplicationForm, name))
         if name == "phone":
             await message.answer(texts.ask_phone(), reply_markup=phone_keyboard())
@@ -355,6 +366,41 @@ async def _ask_next(message: Message, state: FSMContext, after: str) -> None:
         return
     if fill_steps is not None:
         await _finish_fill(message, state)
+
+
+def question_keyboard() -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[[
+        InlineKeyboardButton(text="Пропустить", callback_data=SKIP_QUESTION),
+        InlineKeyboardButton(text="Отменить", callback_data=CANCEL),
+    ]])
+
+
+async def _ask_question(message: Message, question: str) -> None:
+    await message.answer(escape(question), reply_markup=question_keyboard())
+
+
+async def _store_answer(message: Message, state: FSMContext, answer: str) -> None:
+    data = await state.get_data()
+    questions, answers = data.get("questions", []), list(data.get("answers", []))
+    if len(answers) < len(questions):
+        answers.append({"q": questions[len(answers)], "a": answer[:500]})
+    await state.update_data(answers=answers)
+    if len(answers) < len(questions):
+        await _ask_question(message, questions[len(answers)])
+    else:
+        await _ask_next(message, state, after="custom")
+
+
+@router.message(ApplicationForm.custom, F.text)
+async def process_custom_answer(message: Message, state: FSMContext) -> None:
+    await _store_answer(message, state, message.text.strip())
+
+
+@router.callback_query(ApplicationForm.custom, F.data == SKIP_QUESTION)
+async def skip_custom_answer(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+    await _drop_buttons(callback.message)
+    await _store_answer(callback.message, state, "")
 
 
 @router.callback_query(F.data.startswith(telegram_group.FILL_PREFIX))
@@ -511,6 +557,7 @@ async def confirm_application(callback: CallbackQuery, state: FSMContext, bot: B
                 children=data.get("children"),
                 rooms=data.get("rooms"),
             )
+            application.answers = [a for a in data.get("answers", []) if a.get("a")] or None
         await state.clear()
     logger.info("Demo application %s saved for tour %s", application.id, tour.tour_code)
     notified = await notify_admin(bot, settings, application, tour)
@@ -607,7 +654,7 @@ async def join_request(request: ChatJoinRequest, bot: Bot) -> None:
         logger.warning("Welcome message failed: %s", exc.__class__.__name__)
 
 
-@router.message(StateFilter(ApplicationForm.name, ApplicationForm.phone, ApplicationForm.comment))
+@router.message(StateFilter(ApplicationForm.name, ApplicationForm.phone, ApplicationForm.custom, ApplicationForm.comment))
 async def non_text_in_form(message: Message) -> None:
     await message.answer(texts.TEXT_EXPECTED)
 

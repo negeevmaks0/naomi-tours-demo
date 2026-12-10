@@ -18,6 +18,7 @@
       <dt>Telegram</dt><dd>{% if app.telegram_username %}<a href="https://t.me/{{ app.telegram_username }}" target="_blank" rel="noopener">@{{ app.telegram_username }}</a>{% else %}—{% endif %}</dd>
       <dt>Едут</dt><dd>{% if app.people %}{{ app.people }} чел.{% if app.children %}, из них детей: {{ app.children }}{% endif %}{% else %}—{% endif %}</dd>
       <dt>Номеров</dt><dd>{{ app.rooms or '—' }}</dd>
+      {% for item in app.answers or [] %}<dt>{{ item.q }}</dt><dd>{{ item.a }}</dd>{% endfor %}
       <dt>Комментарий</dt><dd class="pre">{{ app.comment or '—' }}</dd>
     </dl>
     {% if missing and app.telegram_user_id %}

@@ -1,6 +1,7 @@
 """Настройки, которые администратор меняет в админке (раздел «Настройки»), — хранятся в app_settings."""
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 
 from sqlalchemy.orm import Session
@@ -25,6 +26,37 @@ FIELDS: dict[str, tuple[str, str]] = {
 }
 TOGGLES = {key for key in FIELDS if key.startswith(("ask_", "notify_", "auto_"))}
 MAX_LEN = {"organizer_about": 1500}
+
+
+QUESTIONS_KEY = "custom_questions"
+MAX_QUESTIONS = 10
+
+
+def questions(session: Session | None = None) -> list[str]:
+    """Дополнительные вопросы анкеты в боте (задаёт организатор в «Настройках»)."""
+    if session is None:
+        with session_scope() as own:
+            return questions(own)
+    raw = app_settings.get_value(session, PREFIX + QUESTIONS_KEY)
+    try:
+        items = json.loads(raw) if raw else []
+    except ValueError:
+        return []
+    return [str(q) for q in items if str(q).strip()]
+
+
+def add_question(session: Session, text: str) -> None:
+    text = " ".join((text or "").split())[:200]
+    items = questions(session)
+    if text and len(items) < MAX_QUESTIONS:
+        app_settings.set_value(session, PREFIX + QUESTIONS_KEY, json.dumps(items + [text], ensure_ascii=False))
+
+
+def remove_question(session: Session, index: int) -> None:
+    items = questions(session)
+    if 0 <= index < len(items):
+        del items[index]
+        app_settings.set_value(session, PREFIX + QUESTIONS_KEY, json.dumps(items, ensure_ascii=False))
 
 
 def get(session: Session, key: str) -> str:

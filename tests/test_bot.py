@@ -251,3 +251,27 @@ def test_phone_is_validated_and_can_be_skipped(db, settings):
     assert "Не похоже на номер" in last_text(bad)
     run(handlers.process_phone_text(make_message("Пропустить"), state))
     assert run(state.get_state()) == handlers.ApplicationForm.people.state
+
+
+def test_custom_questions_are_asked_and_saved(db, settings):
+    from app.database import session_scope
+    from app.services import site_options
+    with session_scope() as session:
+        site_options.add_question(session, "Нужен трансфер?")
+    state = make_state()
+    run(handlers.apply_start(make_callback(f"apply:{tour_id(db, 'georgia_2027_03')}"), state, settings))
+    run(handlers.process_name(make_message("Анна"), state))
+    run(handlers.process_phone_text(make_message("Пропустить"), state))
+    run(handlers.choose_people(make_callback(f"{handlers.PEOPLE_PREFIX}2"), state))
+    run(handlers.choose_children(make_callback(f"{handlers.CHILDREN_PREFIX}0"), state))
+    rooms = make_callback(f"{handlers.ROOMS_PREFIX}1")
+    run(handlers.choose_rooms(rooms, state))
+    assert "Нужен трансфер?" in last_text(rooms.message)
+    run(handlers.process_custom_answer(make_message("Да, из Франкфурта"), state))
+    assert run(state.get_state()) == handlers.ApplicationForm.comment.state
+    skip = make_callback(handlers.SKIP_COMMENT)
+    run(handlers.skip_comment(skip, state, settings))
+    assert "Да, из Франкфурта" in last_text(skip.message)
+    run(handlers.confirm_application(make_callback(handlers.CONFIRM), state, SimpleNamespace(send_message=AsyncMock()), settings))
+    application = db.scalar(select(Application).order_by(Application.id.desc()))
+    assert application.answers == [{"q": "Нужен трансфер?", "a": "Да, из Франкфурта"}]

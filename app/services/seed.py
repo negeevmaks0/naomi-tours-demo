@@ -94,6 +94,7 @@ _ADDED_COLUMNS = {
         "rooms": "INTEGER",
         "paid": "BOOLEAN NOT NULL DEFAULT 0",
         "admin_note": "TEXT NOT NULL DEFAULT ''",
+        "answers": "JSON",
     },
 }
 

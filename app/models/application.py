@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import JSON, BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -37,6 +37,8 @@ class Application(Base):
     # Пометки организатора: оплачено ли и заметка (видны только в админке).
     paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     admin_note: Mapped[str] = mapped_column(Text, default="", server_default="")
+    # Ответы на дополнительные вопросы организатора: [{"q": вопрос, "a": ответ}].
+    answers: Mapped[list | None] = mapped_column(JSON, nullable=True)
     # new — ждёт решения, approved — одобрена (отправлено приглашение), rejected — отклонена.
     status: Mapped[str] = mapped_column(String(32), default=STATUS_NEW)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)

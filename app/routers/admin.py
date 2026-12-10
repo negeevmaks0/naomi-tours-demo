@@ -316,10 +316,11 @@ def settings_page(request: Request, settings: Settings = Depends(require_admin))
         code = admin_contacts.link_code(session)
         admins = admin_contacts.recipients(session)
         values = site_options.get_all(session)
+        questions = site_options.questions(session)
     link = (f"https://t.me/{settings.bot_username}?start={admin_contacts.DEEP_LINK_PREFIX}{code}"
             if settings.bot_username else "")
     return _render(request, "settings.html", {
-        "active": "settings", "code": code, "bot_link": link, "admins": admins, "values": values,
+        "active": "settings", "questions": questions, "code": code, "bot_link": link, "admins": admins, "values": values,
         "labels": {k: v[0] for k, v in site_options.FIELDS.items()},
         "env_admin_chat": settings.admin_chat_id, "bot_username": settings.bot_username, **_group_context()})
 
@@ -334,7 +335,21 @@ async def save_settings(section: str, request: Request, settings: Settings = Dep
         site_options.save(session, {k: str(v) for k, v in form.items()}, keys)
     if section == "contacts":
         publisher.publish_in_background(settings)  # контакты видны на сайте
-    return _redirect(settings, "/settings", "settings_saved")
+    return _redirect(settings, "/settings", "settings_saved" if section == "contacts" else None)
+
+
+@router.post("/settings-questions")
+def add_question(question: str = Form(""), settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        site_options.add_question(session, question)
+    return _redirect(settings, "/settings")
+
+
+@router.post("/settings-questions/{index}/delete")
+def delete_question(index: int, settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        site_options.remove_question(session, index)
+    return _redirect(settings, "/settings")
 
 
 @router.post("/settings-admins/{user_id}/remove")

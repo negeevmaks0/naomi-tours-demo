@@ -118,7 +118,8 @@ def ask_comment() -> str:
 
 
 def summary(tour: Tour, name: str, comment: str, username: str | None, phone: str = "",
-            people: int | None = None, children: int | None = None, rooms: int | None = None) -> str:
+            people: int | None = None, children: int | None = None, rooms: int | None = None,
+            answers: list | None = None) -> str:
     lines = [
         "<b>Проверьте заявку</b>",
         "",
@@ -131,6 +132,9 @@ def summary(tour: Tour, name: str, comment: str, username: str | None, phone: st
     party = party_line(people, children, rooms)
     if party:
         lines.append(f"👥 <b>Состав:</b> {escape(party)}")
+    for item in answers or []:
+        if item.get("a"):
+            lines.append(f"❔ <b>{escape(item['q'])}</b> {escape(item['a'])}")
     if comment:
         lines.append(f"💬 <b>Комментарий:</b> {escape(comment)}")
     if username:
@@ -171,7 +175,8 @@ def admin_notification(application: Application, tour: Tour) -> str:
         f"👤 {escape(application.name)}",
         f"📞 {escape(application.phone) if application.phone else '—'}",
         f"👥 {escape(party_line(application.people, application.children, application.rooms)) or '—'}",
-        f"✈️ {username} (ID {application.telegram_user_id or '—'})",
+        f"✈️ {username}",
+        *[f"❔ {escape(item['q'])} — {escape(item['a'])}" for item in (application.answers or [])],
         f"💬 {escape(application.comment) if application.comment else '—'}",
     ])
 
