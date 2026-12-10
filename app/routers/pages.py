@@ -72,10 +72,25 @@ def configure_templates(settings: Settings) -> None:
     )
 
 
-def _organizer(settings: Settings) -> dict | None:
-    if not (settings.organizer_name or settings.organizer_contact):
-        return None
-    return {"name": settings.organizer_name, "contact": settings.organizer_contact}
+class _LiveOrganizer:
+    """Контакты организатора для шаблонов: читаются при каждой отрисовке (меняются в «Настройках»)."""
+
+    def __init__(self, settings: Settings):
+        self._settings = settings
+
+    def _current(self):
+        from app.services import site_options
+        return site_options.organizer(self._settings.organizer_name, self._settings.organizer_contact)
+
+    def __bool__(self) -> bool:
+        return bool(self._current())
+
+    def __getattr__(self, name: str):
+        return getattr(self._current(), name)
+
+
+def _organizer(settings: Settings) -> _LiveOrganizer:
+    return _LiveOrganizer(settings)
 
 
 def render_not_found(request: Request, kind: str = "page"):

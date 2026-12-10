@@ -1,56 +1,77 @@
 {% extends "admin/base.html" %}
 {% block title %}Настройки{% endblock %}
+{% macro toggle(key) %}
+<label class="switch-row"><span>{{ labels[key] }}</span>
+  <input type="checkbox" name="{{ key }}" value="1" class="switch"{% if values[key] == '1' %} checked{% endif %}></label>
+{% endmacro %}
+{% macro text(key, type='text', placeholder='') %}
+<label class="field"><span>{{ labels[key] }}</span>
+  <input class="admin-input" type="{{ type }}" name="{{ key }}" value="{{ values[key] }}" placeholder="{{ placeholder }}"></label>
+{% endmacro %}
 {% block content %}
 <h1 class="admin-h1">Настройки</h1>
+<nav class="settings-tabs">
+  <a href="#contacts">Контакты</a><a href="#form">Заявка в боте</a><a href="#notify">Уведомления</a><a href="#group">Группа</a>
+</nav>
 
-<section class="admin-card settings-block">
-  <h2 class="admin-h2">Уведомления о новых заявках</h2>
-  <p class="admin-hint">Бот пишет администратору в личные сообщения о каждой новой заявке — с кнопкой «Открыть заявку».</p>
-  {% if admins or env_admin_chat %}
-  <ul class="settings-list">
+<form id="contacts" class="panel settings-form" method="post" action="{{ base }}/admin/settings/contacts">
+  <h2>Контакты на сайте</h2>
+  <div class="field-grid">
+    {{ text('organizer_name', placeholder='Имя и фамилия') }}
+    {{ text('organizer_phone', 'tel', '+49 …') }}
+    {{ text('organizer_email', 'email', 'name@example.com') }}
+    {{ text('organizer_telegram', placeholder='username') }}
+  </div>
+  <label class="field"><span>{{ labels['organizer_about'] }}</span>
+    <textarea class="admin-input" name="organizer_about" rows="4">{{ values['organizer_about'] }}</textarea></label>
+  <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
+</form>
+
+<form id="form" class="panel settings-form" method="post" action="{{ base }}/admin/settings/form">
+  <h2>Заявка в боте</h2>
+  {{ toggle('ask_phone') }}{{ toggle('ask_party') }}{{ toggle('ask_rooms') }}
+  <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
+</form>
+
+<section id="notify" class="panel settings-form">
+  <h2>Уведомления о заявках</h2>
+  <form method="post" action="{{ base }}/admin/settings/notify">
+    {{ toggle('notify_applications') }}
+    <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
+  </form>
+  <h3>Получатели</h3>
+  <ul class="recipients">
     {% for admin in admins %}
-    <li>
-      <span><b>{{ admin.name }}</b>{% if admin.username %} · @{{ admin.username }}{% endif %} <span class="muted">ID {{ admin.id }}</span></span>
-      <form method="post" action="{{ base }}/admin/settings/admins/{{ admin.id }}/remove"><button class="admin-link" type="submit">Отключить</button></form>
-    </li>
+    <li><span class="avatar">{{ admin.name[:1] }}</span>
+      <span class="who"><b>{{ admin.name }}</b><small>{% if admin.username %}@{{ admin.username }} · {% endif %}ID {{ admin.id }}</small></span>
+      <form method="post" action="{{ base }}/admin/settings-admins/{{ admin.id }}/remove"><button class="admin-btn small" type="submit">Отключить</button></form></li>
     {% endfor %}
     {% if env_admin_chat and env_admin_chat not in admins|map(attribute='id') %}
-    <li><span>Чат из настроек сервера <span class="muted">ID {{ env_admin_chat }}</span></span></li>
+    <li><span class="avatar">#</span><span class="who"><b>Чат из .env</b><small>ID {{ env_admin_chat }}</small></span></li>
     {% endif %}
+    {% if not admins and not env_admin_chat %}<li class="empty">Никто не подключён</li>{% endif %}
   </ul>
+  <div class="connect-row">
+    {% if bot_link %}<a class="admin-btn primary small" href="{{ bot_link }}" target="_blank" rel="noopener">+ Подключить мой Telegram</a>{% endif %}
+    <span class="muted">или команда боту</span> <code class="settings-code">/admin {{ code }}</code>
+    <form method="post" action="{{ base }}/admin/settings-code"><button class="admin-link" type="submit" title="Старый код перестанет действовать">Новый код</button></form>
+  </div>
+</section>
+
+<section id="group" class="panel settings-form">
+  <h2>Группа участников</h2>
+  {% if group %}
+  <div class="group-line ok"><span class="dot"></span><b>{{ group.title }}</b><span class="muted">подключена</span>
+    <form method="post" action="{{ base }}/admin/group/disconnect"><button class="admin-btn small" type="submit">Отключить</button></form></div>
+  {% elif pending_group %}
+  <div class="group-line wait"><span class="dot"></span><b>{{ pending_group.title }}</b><span class="muted">ждёт подключения</span>
+    <form method="post" action="{{ base }}/admin/group/connect"><button class="admin-btn primary small" type="submit">Подключить</button></form></div>
   {% else %}
-  <p class="admin-empty">Пока никто не подключён — уведомления не приходят, заявки видны только здесь.</p>
+  <div class="group-line"><span class="dot"></span><b>Не подключена</b><span class="muted">добавьте бота @{{ bot_username }} администратором в группу с «Темами» и обновите страницу</span></div>
   {% endif %}
-
-  <h3 class="settings-h3">Подключить свой Telegram</h3>
-  <ol class="settings-steps">
-    {% if bot_link %}
-    <li>Нажмите кнопку — откроется бот @{{ bot_username }}. <a class="admin-btn primary small" href="{{ bot_link }}" target="_blank" rel="noopener">Подключить уведомления</a></li>
-    <li>В боте нажмите «Запустить» (Start). Бот ответит «Готово».</li>
-    {% endif %}
-    <li>Или отправьте боту команду: <code class="settings-code">/admin {{ code }}</code></li>
-  </ol>
-  <p class="admin-hint">Код одноразовый: после подключения выдаётся новый. Если код мог попасть к посторонним —
-    <form class="inline-form" method="post" action="{{ base }}/admin/settings/code"><button class="admin-link" type="submit">выдать новый</button></form>.</p>
-</section>
-
-<section class="admin-card settings-block">
-  <h2 class="admin-h2">Группа участников</h2>
-  <p class="admin-hint">Сюда бот впускает людей с одобренной заявкой. У каждого тура — своя тема и анонс.</p>
-  {% include "admin/_group.html" %}
-</section>
-
-<section class="admin-card settings-block">
-  <h2 class="admin-h2">Сайт и бот</h2>
-  <ul class="settings-list">
-    <li><span>Сайт</span><a href="{{ site_url }}" target="_blank" rel="noopener">{{ site_url }}</a></li>
-    {% if bot_username %}<li><span>Бот</span><a href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">@{{ bot_username }}</a></li>{% endif %}
-  </ul>
-  {% if jobs %}
-  <h3 class="settings-h3">Состояние</h3>
-  <ul class="admin-jobs">
-    {% for job in jobs %}<li class="{{ 'ok' if job.ok else 'problem' }}"><span>{{ job.name }}</span> — {{ job.text }}</li>{% endfor %}
-  </ul>
-  {% endif %}
+  <form method="post" action="{{ base }}/admin/settings/group">
+    {{ toggle('auto_group_publish') }}
+    <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
+  </form>
 </section>
 {% endblock %}

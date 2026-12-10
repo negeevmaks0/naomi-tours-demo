@@ -24,7 +24,7 @@ from app.database import session_scope
 from app.models import Application, Tour
 from app.models.application import STATUS_APPROVED, STATUS_NEW, STATUS_REJECTED
 from app.routers.pages import get_app_settings, templates
-from app.services import admin_contacts, app_settings, group_sync, health, publisher, telegram_group, tour_admin
+from app.services import admin_contacts, app_settings, group_sync, site_options, health, publisher, telegram_group, tour_admin
 from app.services import people as people_service
 from app.services import tours as tour_service
 
@@ -54,6 +54,7 @@ NOTICES = {
     "group_not_forum": ("error", "В группе не включены «Темы». Включите их в настройках группы и добавьте бота заново."),
     "group_disconnected": ("ok", "Группа отключена."),
     "admin_removed": ("ok", "Уведомления для этого администратора отключены."),
+    "settings_saved": ("ok", "Сохранено."),
     "code_regenerated": ("ok", "Выдан новый код подключения. Старый больше не действует."),
     "tour_saved": ("ok", "Тур сохранён. Сайт обновится примерно через минуту."),
     "tour_saved_local": ("ok", "Тур сохранён."),
@@ -299,27 +300,49 @@ async def _create_missing_topics(bot: Bot, chat_id: int) -> None:
 
 # ---------- настройки ----------
 
+SETTINGS_FORMS = {
+    "contacts": ["organizer_name", "organizer_phone", "organizer_email", "organizer_telegram", "organizer_about"],
+    "form": ["ask_phone", "ask_party", "ask_rooms"],
+    "notify": ["notify_applications"],
+    "group": ["auto_group_publish"],
+}
+
+
 @router.get("/settings", response_class=HTMLResponse)
 def settings_page(request: Request, settings: Settings = Depends(require_admin)):
     with session_scope() as session:
         code = admin_contacts.link_code(session)
         admins = admin_contacts.recipients(session)
+        values = site_options.get_all(session)
     link = (f"https://t.me/{settings.bot_username}?start={admin_contacts.DEEP_LINK_PREFIX}{code}"
             if settings.bot_username else "")
     return _render(request, "settings.html", {
-        "active": "settings", "code": code, "bot_link": link, "admins": admins,
-        "env_admin_chat": settings.admin_chat_id, "bot_username": settings.bot_username,
-        "site_url": settings.site_base_url, **_group_context()})
+        "active": "settings", "code": code, "bot_link": link, "admins": admins, "values": values,
+        "labels": {k: v[0] for k, v in site_options.FIELDS.items()},
+        "env_admin_chat": settings.admin_chat_id, "bot_username": settings.bot_username, **_group_context()})
 
 
-@router.post("/settings/admins/{user_id}/remove")
+@router.post("/settings/{section}")
+async def save_settings(section: str, request: Request, settings: Settings = Depends(require_admin)):
+    keys = SETTINGS_FORMS.get(section)
+    if keys is None:
+        return _redirect(settings, "/settings")
+    form = await request.form()
+    with session_scope() as session:
+        site_options.save(session, {k: str(v) for k, v in form.items()}, keys)
+    if section == "contacts":
+        publisher.publish_in_background(settings)  # контакты видны на сайте
+    return _redirect(settings, "/settings", "settings_saved")
+
+
+@router.post("/settings-admins/{user_id}/remove")
 def remove_admin(user_id: int, settings: Settings = Depends(require_admin)):
     with session_scope() as session:
         admin_contacts.unlink(session, user_id)
     return _redirect(settings, "/settings", "admin_removed")
 
 
-@router.post("/settings/code")
+@router.post("/settings-code")
 def new_link_code(settings: Settings = Depends(require_admin)):
     with session_scope() as session:
         admin_contacts.regenerate_code(session)

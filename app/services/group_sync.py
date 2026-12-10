@@ -24,7 +24,7 @@ from app.config import Settings
 from app.database import session_scope
 from app.models import AppSetting, Application, Tour
 from app.models.application import STATUS_APPROVED
-from app.services import app_settings, telegram_group
+from app.services import app_settings, site_options, telegram_group
 from app.services import tours as tour_service
 
 logger = logging.getLogger(__name__)
@@ -78,6 +78,8 @@ async def publish_tour(bot: Bot, tour_id: int, settings: Settings) -> bool:
     Частичный успех сохраняется: если тема создана, а анонс не ушёл, при следующей проверке
     будет повторён только анонс.
     """
+    if not site_options.enabled("auto_group_publish"):
+        return True  # выключено в «Настройках»
     if not claim(tour_id):
         return True  # публикует другой процесс
     with session_scope() as session:  # читаем после захвата: другой процесс мог только что закончить

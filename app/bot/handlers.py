@@ -32,7 +32,7 @@ from app.config import STATIC_DIR, Settings
 from app.database import session_scope
 from app.models import Application, Tour
 from app.models.application import STATUS_APPROVED
-from app.services import admin_contacts, app_settings, telegram_group
+from app.services import admin_contacts, app_settings, site_options, telegram_group
 from app.services import tours as tour_service
 from app.services.applications import (
     ApplicationValidationError,
@@ -182,6 +182,8 @@ def notification_targets(settings: Settings) -> tuple[list[int], str]:
 
 async def notify_admin(bot: Bot, settings: Settings, application: Application, tour: Tour) -> bool:
     """Сообщает администраторам о новой заявке. True — хотя бы одно уведомление доставлено."""
+    if not site_options.enabled("notify_applications"):
+        return False
     targets, admin_url = notification_targets(settings)
     markup = None
     if admin_url:
@@ -321,16 +323,37 @@ async def process_name(message: Message, state: FSMContext) -> None:
         await message.answer(f"{exc} Попробуйте ещё раз или /cancel.")
         return
     await state.update_data(name=name)
-    await state.set_state(ApplicationForm.phone)
     await message.answer(texts.name_accepted(name))
-    await message.answer(texts.ask_phone(), reply_markup=phone_keyboard())
+    await _ask_next(message, state, after="name")
+
+
+# Шаги анкеты после имени; какие из них спрашивать — переключатели в админке («Настройки»).
+_STEPS = (("phone", "ask_phone"), ("people", "ask_party"), ("rooms", "ask_rooms"), ("comment", None))
+
+
+async def _ask_next(message: Message, state: FSMContext, after: str) -> None:
+    names = [name for name, _ in _STEPS]
+    start = names.index(after) + 1 if after in names else 0
+    for name, option in _STEPS[start:]:
+        if option and not site_options.enabled(option):
+            continue
+        await state.set_state(getattr(ApplicationForm, name))
+        if name == "phone":
+            await message.answer(texts.ask_phone(), reply_markup=phone_keyboard())
+        elif name == "people":
+            await message.answer(texts.ask_people(), reply_markup=number_keyboard(PEOPLE_PREFIX, range(1, 11)))
+        elif name == "rooms":
+            await message.answer(texts.ask_rooms(),
+                                 reply_markup=number_keyboard(ROOMS_PREFIX, range(1, 6), ("Не знаю / решим позже", 0)))
+        else:
+            await message.answer(texts.ask_comment(), reply_markup=comment_keyboard())
+        return
 
 
 async def _phone_accepted(message: Message, state: FSMContext, phone: str) -> None:
     await state.update_data(phone=phone)
-    await state.set_state(ApplicationForm.people)
     await message.answer("Записал." if phone else "Хорошо, без телефона.", reply_markup=ReplyKeyboardRemove())
-    await message.answer(texts.ask_people(), reply_markup=number_keyboard(PEOPLE_PREFIX, range(1, 11)))
+    await _ask_next(message, state, after="phone")
 
 
 @router.message(ApplicationForm.phone, F.contact)
@@ -381,9 +404,7 @@ async def choose_children(callback: CallbackQuery, state: FSMContext) -> None:
         return
     await _drop_buttons(callback.message)
     await state.update_data(children=children)
-    await state.set_state(ApplicationForm.rooms)
-    await callback.message.answer(f"Детей: {children}. " + texts.ask_rooms(),
-                                  reply_markup=number_keyboard(ROOMS_PREFIX, range(1, 6), ("Не знаю / решим позже", 0)))
+    await _ask_next(callback.message, state, after="people")
 
 
 @router.callback_query(ApplicationForm.rooms, F.data.startswith(ROOMS_PREFIX))
@@ -394,8 +415,7 @@ async def choose_rooms(callback: CallbackQuery, state: FSMContext) -> None:
         return
     await _drop_buttons(callback.message)
     await state.update_data(rooms=rooms or None)
-    await state.set_state(ApplicationForm.comment)
-    await callback.message.answer(texts.ask_comment(), reply_markup=comment_keyboard())
+    await _ask_next(callback.message, state, after="rooms")
 
 
 @router.message(ApplicationForm.comment, F.text)

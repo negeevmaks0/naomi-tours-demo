@@ -37,12 +37,5 @@
 </details>
 {% endif %}
 
-{% if jobs %}
-<h2 class="admin-h2">Состояние</h2>
-<ul class="admin-jobs">
-  {% for job in jobs %}
-  <li class="{{ 'ok' if job.ok else 'problem' }}"><span>{{ job.name }}</span> — {{ job.text }}</li>
-  {% endfor %}
-</ul>
-{% endif %}
+
 {% endblock %}

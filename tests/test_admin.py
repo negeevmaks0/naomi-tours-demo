@@ -141,7 +141,7 @@ def test_forged_cookie_rejected(admin_client):
 
 def test_group_connect_flow(admin_client, fake_bot):
     login(admin_client)
-    assert "Группа не подключена" in admin_client.get("/admin/settings").text
+    assert "Не подключена" in admin_client.get("/admin/settings").text
     with session_scope() as session:
         app_settings.remember_pending_group(session, GROUP_ID, "Naomi Tours — демо", True)
     assert "Подключить" in admin_client.get("/admin/settings").text
@@ -681,7 +681,7 @@ def test_admin_links_telegram_by_one_time_code(admin_client, admin_settings):
         assert admin_contacts.link(session, code, 5555, "Чужой", None) is False  # код одноразовый
         assert [r["id"] for r in admin_contacts.recipients(session)] == [4242]
     assert "Ирина" in admin_client.get("/admin/settings").text
-    admin_client.post("/admin/settings/admins/4242/remove")
+    admin_client.post("/admin/settings-admins/4242/remove")
     with session_scope() as session:
         assert admin_contacts.recipients(session) == []
 
@@ -712,3 +712,17 @@ def test_dashboard_application_page_and_people(admin_client):
     people = admin_client.get("/admin/people").text
     assert "Анна" in people and "/admin/people/tg555" in people
     assert "Грузия" in admin_client.get("/admin/people/tg555").text
+
+
+def test_settings_save_contacts_and_toggles(admin_client, settings, db):
+    from app.services import site_options
+    login(admin_client)
+    assert admin_client.get("/admin/settings").status_code == 200
+    admin_client.post("/admin/settings/contacts", data={"organizer_name": "Ирина", "organizer_phone": "+49 1",
+                                                       "organizer_email": "a@b.de", "organizer_telegram": "@irina",
+                                                       "organizer_about": ""})
+    admin_client.post("/admin/settings/form", data={"ask_phone": "1"})  # остальные выключены
+    with session_scope() as session:
+        values = site_options.get_all(session)
+    assert values["organizer_telegram"] == "irina" and values["ask_rooms"] == "0" and values["ask_phone"] == "1"
+    assert "Ирина" in admin_client.get("/about").text
