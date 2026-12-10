@@ -249,3 +249,6 @@ a.tile:hover { border-color: var(--accent); }
 .recipients { margin-top: 8px; }
 .group-line { margin-bottom: 8px; }
 .group-line small { margin-left: 4px; }
+.small-st { font-size: .72rem; padding: 2px 8px; margin-left: 6px; vertical-align: middle; }
+.filter-line { margin: 0 0 12px; } .filter-line a { margin-left: 8px; color: var(--accent); }
+.admin-h2 { font-size: 1.2rem; margin: 26px 0 12px; }

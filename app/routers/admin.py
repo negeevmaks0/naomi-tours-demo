@@ -369,8 +369,8 @@ def new_link_code(settings: Settings = Depends(require_admin)):
 # ---------- заявки ----------
 
 @router.get("/applications", response_class=HTMLResponse)
-async def applications_page(request: Request, settings: Settings = Depends(require_admin),
-                            bot: Bot | None = Depends(get_bot)):
+async def applications_page(request: Request, tour: int | None = None,
+                            settings: Settings = Depends(require_admin), bot: Bot | None = Depends(get_bot)):
     if bot is not None:
         await group_sync.refresh_joined(bot)  # статус «вступил» — свежий при каждом открытии
     today = tour_service.current_date()
@@ -378,10 +378,14 @@ async def applications_page(request: Request, settings: Settings = Depends(requi
         rows = session.execute(
             select(Application, Tour).join(Tour, Application.tour_id == Tour.id).order_by(Application.id.desc())
         ).all()
-        new = [(a, t) for a, t in rows if a.status == STATUS_NEW]
-        done = [(a, t) for a, t in rows if a.status != STATUS_NEW][:50]
+        tour_filter = session.get(Tour, tour) if tour else None
+    if tour_filter is not None:
+        rows = [(a, t) for a, t in rows if t.id == tour_filter.id]
+    new = [(a, t) for a, t in rows if a.status == STATUS_NEW]
+    done = [(a, t) for a, t in rows if a.status != STATUS_NEW][:100]
     return _render(request, "applications.html",
-                   {"new": new, "done": done, "today": today, "active": "applications", **_group_context()})
+                   {"new": new, "done": done, "today": today, "active": "applications", "tour_filter": tour_filter,
+                    **_group_context()})
 
 
 def _approval_error(exc: Exception) -> str:
@@ -582,12 +586,38 @@ def tours_page(request: Request, settings: Settings = Depends(require_admin)):
     today = tour_service.current_date()
     with session_scope() as session:
         tours = list(session.scalars(select(Tour).order_by(Tour.start_date)))
+        counts: dict[int, dict] = {}
+        for tour_id, status, paid, people in session.execute(
+                select(Application.tour_id, Application.status, Application.paid, Application.people)):
+            c = counts.setdefault(tour_id, {"total": 0, "new": 0, "approved": 0, "paid": 0, "people": 0})
+            c["total"] += 1
+            c["new"] += status == STATUS_NEW
+            if status == STATUS_APPROVED:
+                c["approved"] += 1
+                c["people"] += people or 1
+            c["paid"] += bool(paid)
     upcoming = [t for t in tours if t.is_public(today)]
     running = [t for t in tours if not t.is_public(today) and not t.is_finished(today)]
     finished = [t for t in reversed(tours) if t.is_finished(today)]
     return _render(request, "tours.html", {"upcoming": upcoming, "running": running, "finished": finished,
-                                           "active": "tours",
+                                           "active": "tours", "counts": counts,
                                            **_group_context()})
+
+
+@router.post("/tours/{tour_id}/listed")
+async def toggle_listed(tour_id: int, settings: Settings = Depends(require_admin), bot: Bot | None = Depends(get_bot)):
+    """Быстро скрыть тур с сайта или вернуть его (без открытия формы)."""
+    with session_scope() as session:
+        tour = session.get(Tour, tour_id)
+        if tour is None:
+            return _redirect(settings, "/tours")
+        tour.listed = not tour.listed
+        tour.source = "admin"  # ручное решение не перезаписывается из seed
+        listed = tour.listed
+    publisher.publish_in_background(settings)
+    if listed and bot is not None:
+        await group_sync.publish_tour(bot, tour_id, settings)
+    return _redirect(settings, "/tours")
 
 
 @router.get("/tours/new", response_class=HTMLResponse)

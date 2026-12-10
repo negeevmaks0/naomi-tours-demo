@@ -745,3 +745,17 @@ def test_person_card_paid_note_and_info_request(admin_client, fake_bot):
     admin_client.post(f"/admin/applications/{app_id}/request-info")
     sent = [c for c in fake_bot.calls if c[0] == "message"]
     assert sent and "телефон" in sent[-1][2] and "сколько номеров" in sent[-1][2]
+
+
+def test_tours_page_counts_and_quick_hide(admin_client):
+    login(admin_client)
+    add_application()
+    page = admin_client.get("/admin/tours").text
+    assert "Заявок" in page and "/admin/applications?tour=" in page
+    with session_scope() as session:
+        tour_id = session.scalar(select(Tour.id).where(Tour.tour_code == "georgia_2027_03"))
+    admin_client.post(f"/admin/tours/{tour_id}/listed")
+    with session_scope() as session:
+        assert session.get(Tour, tour_id).listed is False
+    filtered = admin_client.get(f"/admin/applications?tour={tour_id}").text
+    assert "Грузия" in filtered and "все туры" in filtered
