@@ -1,0 +1,49 @@
+/* Темы оформления: светлая (по умолчанию) и тёмная. Выбор хранится в браузере (localStorage). */
+.theme-toggle { border: 0; background: none; cursor: pointer; width: 38px; height: 38px; border-radius: 50%;
+  display: inline-grid; place-items: center; font-size: 1.05rem; color: var(--heading); }
+.theme-toggle:hover { background: rgba(127, 127, 127, .15); }
+.theme-toggle .dark-ico, [data-theme="dark"] .theme-toggle .light-ico { display: none; }
+[data-theme="dark"] .theme-toggle .dark-ico { display: inline; }
+
+/* Админка — своя, более холодная палитра, чтобы не путать с сайтом */
+body.admin { --sand: #eef1f5; --line: #dfe4ea; --muted: #66717e; }
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --sand: #10151c; --sand-2: #222b36; --surface: #19212b; --text: #dde3ea; --muted: #97a3b0;
+  --line: #2a3542; --heading: #f2f5f8; --navy: #0a141e; --navy-2: #13283c;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 8px 24px rgba(0,0,0,.25);
+  --shadow-lg: 0 2px 4px rgba(0,0,0,.35), 0 18px 40px rgba(0,0,0,.4);
+}
+[data-theme="dark"] body.admin { --sand: #0e1318; --surface: #171e26; --line: #26303b; }
+[data-theme="dark"] .site-header { background: rgba(16, 21, 28, .88); border-bottom-color: rgba(255,255,255,.06); }
+[data-theme="dark"] .nav-link:hover { background: rgba(255,255,255,.08); }
+[data-theme="dark"] .nav-link.active { background: var(--accent); }
+[data-theme="dark"] .band { background: linear-gradient(180deg, #151c25 0%, #10151c 100%); }
+[data-theme="dark"] .block-soft { background: #151c25; }
+[data-theme="dark"] .timeline p, [data-theme="dark"] .faq details p { color: #b8c2cd; }
+[data-theme="dark"] .feature-icon, [data-theme="dark"] .ico-extra, [data-theme="dark"] .notfound-icon { background: rgba(226,112,58,.16); }
+[data-theme="dark"] .chip-light { background: rgba(25, 33, 43, .92); }
+[data-theme="dark"] .chip-demo { background: rgba(226,112,58,.18); color: #ffb88f; }
+[data-theme="dark"] .mobile-cta, [data-theme="dark"] .booking-bar { background: rgba(23, 30, 38, .96); }
+[data-theme="dark"] input, [data-theme="dark"] textarea, [data-theme="dark"] select,
+[data-theme="dark"] .admin-input { background: #0f151c; color: var(--text); border-color: #33404e; }
+[data-theme="dark"] .admin-btn { color: var(--heading); border-color: #3a4757; }
+[data-theme="dark"] .admin-btn:hover { background: #222c38; }
+[data-theme="dark"] .admin-btn.primary { color: #fff; border-color: var(--accent); }
+[data-theme="dark"] .tile.accent { background: rgba(226,112,58,.14); border-color: rgba(226,112,58,.45); }
+[data-theme="dark"] .tile.warn { background: rgba(240,180,60,.12); border-color: rgba(240,180,60,.4); }
+[data-theme="dark"] .admin-notice.ok, [data-theme="dark"] .status-list li, [data-theme="dark"] .chip-status.ok, [data-theme="dark"] .st-ok { background: rgba(47,143,107,.2); color: #8fd8b6; }
+[data-theme="dark"] .admin-notice.error, [data-theme="dark"] .status-list li.problem { background: rgba(200,80,40,.2); color: #ffb49a; }
+[data-theme="dark"] .st-wait { background: rgba(240,180,60,.16); color: #f3cf7c; }
+[data-theme="dark"] .st-off, [data-theme="dark"] .chip-status.muted { background: #26303b; color: #aab4bf; }
+[data-theme="dark"] .st-new { background: rgba(226,112,58,.18); color: #ffb88f; }
+[data-theme="dark"] .q-list li, [data-theme="dark"] .settings-code { background: #0f151c; }
+[data-theme="dark"] .switch { background: #3a4757; }
+[data-theme="dark"] .switch:checked { background: var(--accent); }
+[data-theme="dark"] .tbl a, [data-theme="dark"] .app-name a, [data-theme="dark"] a.row-title { color: var(--heading); }
+[data-theme="dark"] .card, [data-theme="dark"] .block { background: var(--surface); }
+.header-inner .nav { margin-left: auto; }
+.side .theme-toggle { color: #cfdae5; justify-self: start; }
+@media (max-width: 560px) { .header-inner .theme-toggle { width: 32px; height: 32px; } }
+[data-theme="dark"] .lead, [data-theme="dark"] .app-comment { color: #c3ccd6; }

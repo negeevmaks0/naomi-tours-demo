@@ -11,7 +11,7 @@ from fastapi.responses import HTMLResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.orm import Session
 
-from app.config import Settings
+from app.config import STATIC_DIR, Settings
 from app.database import SessionLocal
 from app.services import tours as tour_service
 
@@ -53,7 +53,13 @@ def configure_templates(settings: Settings) -> None:
     base = settings.base_path
 
     def static_url(path: str) -> str:
-        return f"{base}/static/{path}"
+        url = f"{base}/static/{path}"
+        if path.endswith((".css", ".js")):  # новая версия стилей подхватывается без очистки кэша
+            try:
+                url += f"?v={int((STATIC_DIR / path).stat().st_mtime)}"
+            except OSError:
+                pass
+        return url
 
     def sort_url(sort: str) -> str:
         if settings.static_site:

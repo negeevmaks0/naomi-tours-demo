@@ -8,6 +8,9 @@
   <link rel="stylesheet" href="{{ static_url('css/style.css') }}">
   <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
   <link rel="icon" href="{{ static_url('favicon.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ static_url('css/theme.css') }}">
+  <script>try{var t=localStorage.getItem("naomi-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script>function toggleTheme(){var d=document.documentElement,n=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=n;try{localStorage.setItem("naomi-theme",n)}catch(e){}}</script>
 </head>
 <body class="admin{% if active %} with-side{% endif %}">
   {% block header %}
@@ -26,6 +29,7 @@
     </nav>
     <div class="side-foot">
       <a href="{{ site_home_url if site_home_url is defined else base ~ '/' }}" target="_blank" rel="noopener">Открыть сайт ↗</a>
+<button class="theme-toggle" type="button" onclick="toggleTheme()" title="Светлая / тёмная тема" aria-label="Сменить тему"><span class="light-ico">🌙</span><span class="dark-ico">☀️</span></button>
       <form method="post" action="{{ base }}/admin/logout"><button class="admin-link" type="submit">Выйти</button></form>
     </div>
   </aside>

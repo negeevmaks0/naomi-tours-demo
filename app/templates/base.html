@@ -17,6 +17,9 @@
   <meta property="og:description" content="{{ page_description|trim }}">
   {% if page_image|trim %}<meta property="og:image" content="{{ page_image|trim }}">
   <meta name="twitter:card" content="summary_large_image">{% endif %}
+  <link rel="stylesheet" href="{{ static_url('css/theme.css') }}">
+  <script>try{var t=localStorage.getItem("naomi-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+  <script>function toggleTheme(){var d=document.documentElement,n=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=n;try{localStorage.setItem("naomi-theme",n)}catch(e){}}</script>
 </head>
 <body class="{% block body_class %}{% endblock %}">
   <div class="demo-banner">Демо-версия · заявка не является бронированием</div>
@@ -31,6 +34,7 @@
         <a href="{{ base }}/how" class="nav-link{% if active == 'how' %} active{% endif %}"><span class="nav-long">Как записаться</span><span class="nav-short">Запись</span></a>
         <a href="{{ base }}/about" class="nav-link{% if active == 'about' %} active{% endif %}">О нас</a>
       </nav>
+      <button class="theme-toggle" type="button" onclick="toggleTheme()" title="Светлая / тёмная тема" aria-label="Сменить тему"><span class="light-ico">🌙</span><span class="dark-ico">☀️</span></button>
     </div>
   </header>
   <main>
