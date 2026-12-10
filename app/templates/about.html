@@ -13,16 +13,14 @@
     <div>
       <h2>Чем мы занимаемся</h2>
       <p class="lead">Собираем группы для поездок по Европе и в Грузию: туры выходного дня, отдых на море и авиатуры с экскурсиями. Выезд — из Франкфурта-на-Майне и Майнца.</p>
-      {% if organizer %}
       <div class="organizer-card">
         <span class="feature-icon">{{ icon("users") }}</span>
         <div>
           <span class="booking-label">Организатор</span>
-          {% if organizer.name %}<b>{{ organizer.name }}</b>{% endif %}
-          {% if organizer.contact %}<span>{{ organizer.contact }}</span>{% endif %}
+          <b>{{ organizer.name or "—" }}</b>
+          <span>{{ organizer.contact or "Контакты появятся здесь" }}</span>
         </div>
       </div>
-      {% endif %}
       {% if organizer.about %}<p class="about-text">{{ organizer.about }}</p>{% endif %}
     </div>
     <ul class="about-points">
@@ -63,6 +61,7 @@
   </div>
 </section>
 
+{% set contacts_always = true %}
 {% include "_contacts.html" %}
 
 <section class="container section">

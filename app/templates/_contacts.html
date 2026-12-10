@@ -1,5 +1,5 @@
 {# Контакты организатора — из «Настроек» админки. Ничего не показывается, если они не заданы. #}
-{% if organizer %}
+{% if organizer or contacts_always %}
 <section class="section contacts-band" id="contacts">
   <div class="container contacts-inner">
     <div>
@@ -11,6 +11,10 @@
       {% if organizer.phone %}<a class="contact-card" href="tel:{{ organizer.phone|replace(' ', '') }}"><span class="feature-icon">{{ icon("chat") }}</span><span><small>Телефон</small><b>{{ organizer.phone }}</b></span></a>{% endif %}
       {% if organizer.email %}<a class="contact-card" href="mailto:{{ organizer.email }}"><span class="feature-icon">{{ icon("send") }}</span><span><small>E-mail</small><b>{{ organizer.email }}</b></span></a>{% endif %}
       {% if organizer.telegram %}<a class="contact-card" href="https://t.me/{{ organizer.telegram }}" target="_blank" rel="noopener"><span class="feature-icon">{{ icon("send") }}</span><span><small>Telegram</small><b>@{{ organizer.telegram }}</b></span></a>{% endif %}
+      {% if not (organizer.phone or organizer.email or organizer.telegram) %}
+      <div class="contact-card empty"><span class="feature-icon">{{ icon("chat") }}</span><span><small>Телефон</small><b>—</b></span></div>
+      <div class="contact-card empty"><span class="feature-icon">{{ icon("send") }}</span><span><small>Telegram</small><b>—</b></span></div>
+      {% endif %}
     </div>
   </div>
 </section>

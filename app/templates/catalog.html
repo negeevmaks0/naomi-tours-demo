@@ -22,12 +22,40 @@
     </form>
   </div>
 
+  {% if formats or countries|length > 1 %}
+  <div class="chips" id="filters">
+    <button type="button" class="chip on" data-filter="">Все</button>
+    {% for f in formats %}<button type="button" class="chip" data-filter="{{ f.key }}">{{ icon(f.key) }} {{ f.title }}</button>{% endfor %}
+    {% for country, count, first in countries %}<button type="button" class="chip" data-filter="{{ country }}">{{ country }} <small>{{ count }}</small></button>{% endfor %}
+  </div>
+  {% endif %}
   {% if tours %}
-  <div class="grid">
+  <div class="grid" id="catalog-grid">
     {% for tour in tours %}{% include "_tour_card.html" %}{% endfor %}
   </div>
   {% else %}
   <p class="empty">Сейчас нет актуальных туров.</p>
   {% endif %}
+<script>
+/* Фильтр каталога по формату или стране; выбор хранится в адресе (#plane, #Испания) */
+(function () {
+  var chips = document.querySelectorAll('#filters .chip'), cards = document.querySelectorAll('#catalog-grid .card');
+  var count = document.querySelector('.catalog-count b');
+  function apply(value) {
+    var shown = 0;
+    cards.forEach(function (c) {
+      var ok = !value || c.dataset.country === value || (' ' + c.dataset.kinds + ' ').indexOf(' ' + value + ' ') >= 0;
+      c.hidden = !ok; if (ok) shown++;
+    });
+    chips.forEach(function (ch) { ch.classList.toggle('on', ch.dataset.filter === value); });
+    if (count) count.textContent = shown;
+  }
+  chips.forEach(function (ch) { ch.addEventListener('click', function () {
+    history.replaceState(null, '', ch.dataset.filter ? '#' + ch.dataset.filter : location.pathname + location.search);
+    apply(ch.dataset.filter);
+  }); });
+  apply(decodeURIComponent(location.hash.slice(1)));
+})();
+</script>
 </section>
 {% endblock %}

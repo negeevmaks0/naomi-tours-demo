@@ -51,12 +51,12 @@
     <h2>Какие поездки мы организуем</h2>
     <div class="formats">
       {% for f in formats %}
-      <div class="format" style="--h: {{ [205, 18, 175][loop.index0] }}">
+      <a class="format" href="{{ base }}/tours#{{ f.key }}" style="--h: {{ [205, 18, 175][loop.index0] }}">
         <span class="format-icon">{{ icon(f.key) }}</span>
         <h3>{{ f.title }}</h3>
         <p>{{ f.text }}</p>
         {% if f.count %}<span class="format-count">{{ f.count }} {{ 'тур' if f.count == 1 else ('тура' if f.count < 5 else 'туров') }} в каталоге</span>{% endif %}
-      </div>
+      </a>
       {% endfor %}
     </div>
   </div>
@@ -88,8 +88,8 @@
   <div class="container">
     <h2>Направления</h2>
     <div class="places">
-      {% for place, count in destinations %}
-      <a class="place" href="{{ base }}/tours" style="--h: {{ destination_hue(place) }}"><span>{{ place }}</span><small>{{ count }} {{ 'поездка' if count == 1 else ('поездки' if count < 5 else 'поездок') }}</small></a>
+      {% for place, count, first in destinations %}
+      <a class="place" href="{{ base }}/tours{% if count == 1 %}/{{ first.tour_code }}{% else %}#{{ place }}{% endif %}" style="--h: {{ destination_hue(place) }}"><span>{{ place }}</span><small>{{ count }} {{ 'поездка' if count == 1 else ('поездки' if count < 5 else 'поездок') }}</small></a>
       {% endfor %}
     </div>
   </div>

@@ -32,6 +32,7 @@ def destination_hue(destination: str) -> int:
 
 templates.env.globals["format_date_range"] = tour_service.format_date_range
 templates.env.globals["destination_hue"] = destination_hue
+templates.env.globals["tour_kinds"] = site_sections.kinds
 
 
 def route_in_subtitle(tour) -> bool:
@@ -75,8 +76,15 @@ def configure_templates(settings: Settings) -> None:
 
     templates.env.globals.update(
         base=base, static_url=static_url, sort_url=sort_url, organizer=_organizer(settings),
-        public_static_url=public_static_url,
+        public_static_url=public_static_url, footer_destinations=_footer_destinations,
+        footer_bot_link=f"https://t.me/{settings.bot_username}" if settings.bot_username else None,
     )
+
+
+def _footer_destinations() -> list:
+    """Направления для подвала — из актуальных туров (страна, число, ближайший тур)."""
+    with SessionLocal() as session:
+        return site_sections.destinations(tour_service.list_public_tours(session, tour_service.current_date()))[:6]
 
 
 class _LiveOrganizer:
@@ -156,7 +164,9 @@ def catalog(
     return templates.TemplateResponse(
         request,
         "catalog.html",
-        {"tours": tours, "sort": sort, "sort_options": SORT_OPTIONS, "active": "tours"},
+        {"tours": tours, "sort": sort, "sort_options": SORT_OPTIONS, "active": "tours",
+         "formats": [f for f in site_sections.formats(tours) if f.count],
+         "countries": site_sections.destinations(tours)},
     )
 
 

@@ -73,7 +73,8 @@ def test_no_payment_details_on_site(client):
 
 def test_catalog_sorting(client):
     def codes(html):
-        return re.findall(r'href="/tours/([A-Za-z0-9_-]+)"', html)
+        grid = html.split('id="catalog-grid"', 1)[1].split("</section>", 1)[0]
+        return re.findall(r'href="/tours/([A-Za-z0-9_-]+)"', grid)
     nearest = codes(client.get("/tours").text)
     latest = codes(client.get("/tours", params={"sort": "latest"}).text)
     assert nearest[0] == "valkenburg_2026_12"
@@ -123,10 +124,11 @@ def test_machine_404_stays_json(client):
     assert client.get("/health").json() == {"status": "ok"}
 
 
-def test_format_cards_are_not_links_to_catalog(client):
+def test_format_cards_link_to_filtered_catalog(client):
     html = client.get("/").text
-    assert 'class="format"' in html
-    assert '<a class="format"' not in html
+    assert '<a class="format" href="/tours#plane"' in html
+    catalog = client.get("/tours").text
+    assert 'data-filter="plane"' in catalog and 'data-kinds=' in catalog
 
 
 def test_home_has_no_unconfirmed_claims(client):
