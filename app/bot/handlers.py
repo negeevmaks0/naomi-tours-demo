@@ -365,6 +365,19 @@ def approved_tours_for(user_id: int) -> list[Tour]:
         ))
 
 
+@router.chat_member()
+async def member_joined(event: ChatMemberUpdated) -> None:
+    """Человек вошёл в группу не через запрос (например, его добавили) — тоже отмечаем."""
+    with session_scope() as session:
+        group = app_settings.connected_group(session)
+    if group is None or event.chat.id != group.chat_id:
+        return
+    was = str(getattr(event.old_chat_member.status, "value", event.old_chat_member.status))
+    now = str(getattr(event.new_chat_member.status, "value", event.new_chat_member.status))
+    if was in {"left", "kicked"} and now in ACTIVE_STATUSES | {"creator", "restricted"}:
+        _mark_joined(event.new_chat_member.user.id)
+
+
 @router.chat_join_request()
 async def join_request(request: ChatJoinRequest, bot: Bot) -> None:
     """В группу впускаем только людей с одобренной заявкой."""

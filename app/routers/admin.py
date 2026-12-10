@@ -260,7 +260,10 @@ async def _create_missing_topics(bot: Bot, chat_id: int) -> None:
 # ---------- заявки ----------
 
 @router.get("/applications", response_class=HTMLResponse)
-def applications_page(request: Request, settings: Settings = Depends(require_admin)):
+async def applications_page(request: Request, settings: Settings = Depends(require_admin),
+                            bot: Bot | None = Depends(get_bot)):
+    if bot is not None:
+        await group_sync.refresh_joined(bot)  # статус «вступил» — свежий при каждом открытии
     today = tour_service.current_date()
     with session_scope() as session:
         rows = session.execute(
@@ -311,6 +314,8 @@ async def approve(application_id: int, confirm: str | None = Form(None),
             else:
                 stored.status, stored.invite_error = STATUS_APPROVED, None
                 stored.decided_at = datetime.now(timezone.utc)
+        if not error:
+            await group_sync.refresh_joined(bot)  # человек мог уже состоять в группе
     return _redirect(settings, "/applications", "invite_failed" if error else "approved")
 
 
@@ -460,7 +465,7 @@ async def _sync_group(bot: Bot, tour_id: int, settings: Settings, old_topic_name
 
     - Тур виден на сайте, а темы или анонса в группе ещё нет: они создаются (анонс — один раз за
       всю жизнь тура; повторное сохранение его не дублирует). То же правило бот проверяет сам
-      каждые 5 минут — для туров, появившихся на сайте не через админку.
+      каждую минуту — для туров, появившихся на сайте не через админку.
     - Тема уже есть, а название или даты изменились: тема переименовывается.
     """
     with session_scope() as session:

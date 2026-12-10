@@ -1,7 +1,8 @@
 """Правило: тур, который виден на сайте, есть и в демо-группе — со своей темой и анонсом.
 
 Сработает при любом способе появления тура на сайте: сохранение в админке (сразу), загрузка из
-seed при обновлении, открытие скрытого тура. Бот проверяет это раз в SYNC_INTERVAL секунд.
+seed при обновлении, открытие скрытого тура. Бот проверяет это раз в SYNC_INTERVAL секунд;
+заодно отмечает, кто из одобренных уже вступил в группу.
 
 Чтобы тур не получил две темы, когда админка (процесс web) и бот (процесс bot) берутся за него
 одновременно, перед публикацией в app_settings ставится метка-захват: первичный ключ гарантирует,
@@ -12,7 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from aiogram import Bot
 from aiogram.exceptions import TelegramAPIError, TelegramRetryAfter
@@ -21,13 +22,14 @@ from sqlalchemy.exc import IntegrityError
 
 from app.config import Settings
 from app.database import session_scope
-from app.models import AppSetting, Tour
+from app.models import AppSetting, Application, Tour
+from app.models.application import STATUS_APPROVED
 from app.services import app_settings, telegram_group
 from app.services import tours as tour_service
 
 logger = logging.getLogger(__name__)
 
-SYNC_INTERVAL = 300  # секунд между проверками
+SYNC_INTERVAL = 60  # секунд между проверками
 FIRST_SYNC_DELAY = 20  # после запуска бота
 PAUSE_BETWEEN_TOURS = 3  # не упираться в лимит сообщений Telegram на группу
 CLAIM_TTL = timedelta(minutes=2)
@@ -126,12 +128,41 @@ async def sync_all(bot: Bot, settings: Settings) -> list[str]:
     return published
 
 
+async def refresh_joined(bot: Bot, limit: int = 30) -> int:
+    """Отмечает «вступил» у одобренных заявок, чьи авторы уже в группе. Возвращает число отмеченных.
+
+    Нужна, потому что бот узнаёт о вступлении только из запроса по ссылке; человек, который уже
+    был в группе или вошёл иначе, запроса не присылает.
+    """
+    with session_scope() as session:
+        group = app_settings.connected_group(session)
+        waiting = [(a.id, a.telegram_user_id) for a in session.scalars(
+            select(Application).where(Application.status == STATUS_APPROVED, Application.joined_at.is_(None),
+                                      Application.telegram_user_id.is_not(None)).limit(limit))]
+    if group is None or not waiting:
+        return 0
+    joined = []
+    for application_id, user_id in waiting:
+        try:
+            if await telegram_group.is_member(bot, group.chat_id, user_id):
+                joined.append(application_id)
+        except TelegramAPIError as exc:
+            logger.warning("Membership check failed: %s", exc.__class__.__name__)
+            break
+    if joined:
+        with session_scope() as session:
+            for application in session.scalars(select(Application).where(Application.id.in_(joined))):
+                application.joined_at = datetime.now(timezone.utc)
+    return len(joined)
+
+
 async def sync_loop(bot: Bot, settings: Settings) -> None:
     """Фоновая задача бота: сайт и группа не расходятся, даже если тур появился не через админку."""
     await asyncio.sleep(FIRST_SYNC_DELAY)
     while True:
         try:
             await sync_all(bot, settings)
+            await refresh_joined(bot)
         except Exception:  # noqa: BLE001 — сбой одной проверки не должен останавливать бота
             logger.exception("Group sync crashed")
         await asyncio.sleep(SYNC_INTERVAL)

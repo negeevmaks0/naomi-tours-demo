@@ -145,6 +145,15 @@ async def send_invite(bot: Bot, chat_id: int, application: Application, tour: To
     return link
 
 
+_MEMBER_STATUSES = {"creator", "administrator", "member", "restricted"}
+
+
+async def is_member(bot: Bot, chat_id: int, user_id: int) -> bool:
+    """Состоит ли человек в группе сейчас (в том числе вступивший без запроса — например, владелец)."""
+    member = await bot.get_chat_member(chat_id, user_id)
+    return str(getattr(member.status, "value", member.status)) in _MEMBER_STATUSES and getattr(member, "is_member", True)
+
+
 async def rename_tour_topic(bot: Bot, chat_id: int, tour: Tour) -> None:
     """После смены названия или дат тура тема в группе получает новое название."""
     await bot.edit_forum_topic(chat_id, tour.forum_topic_id, name=topic_name(tour))

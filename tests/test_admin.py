@@ -45,6 +45,12 @@ class FakeBot:
         self.calls.append(("topic", chat_id, name))
         return SimpleNamespace(message_thread_id=77)
 
+    members: set = set()
+
+    async def get_chat_member(self, chat_id, user_id):
+        self.calls.append(("member", chat_id, user_id))
+        return SimpleNamespace(status="member" if user_id in self.members else "left")
+
     def kinds(self):
         return [call[0] for call in self.calls]
 
@@ -463,7 +469,7 @@ def test_resend_invite_until_joined(admin_client, fake_bot):
     page = admin_client.get("/admin/applications").text
     assert "ещё не вступил" in page and "Отправить приглашение ещё раз" in page
     assert "Приглашение отправлено ещё раз" in admin_client.post(f"/admin/applications/{app_id}/resend").text
-    assert fake_bot.kinds() == ["message"]
+    assert [k for k in fake_bot.kinds() if k != "member"] == ["message"]
     asyncio.run(handlers.join_request(join_request_event(555), SimpleNamespace(send_message=AsyncMock())))
     page = admin_client.get("/admin/applications").text
     assert "В группе" in page and "Отправить приглашение ещё раз" not in page
@@ -645,3 +651,17 @@ def test_group_sync_retries_only_failed_announcement(admin_client, admin_setting
     fake_bot.calls.clear()
     assert asyncio.run(group_sync.publish_tour(fake_bot, tour_id, admin_settings)) is True
     assert fake_bot.kinds() == ["message"]  # вторая тема не создаётся
+
+
+def test_member_already_in_group_is_marked_joined(admin_client, fake_bot):
+    """Владелец уже в группе и запрос на вступление не присылает — статус всё равно обновляется."""
+    connect_group()
+    application_id = add_application(user_id=555, status="approved")
+    other_id = add_application(tour_code="lisbon_2027_01", user_id=777, status="approved")
+    fake_bot.members = {555}
+    login(admin_client)
+    page = admin_client.get("/admin/applications")
+    assert page.status_code == 200
+    with session_scope() as session:
+        assert session.get(Application, application_id).joined_at is not None
+        assert session.get(Application, other_id).joined_at is None
