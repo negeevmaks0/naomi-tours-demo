@@ -1,0 +1,50 @@
+{% extends "admin/base.html" %}
+{% block title %}Главная{% endblock %}
+{% block content %}
+<h1 class="admin-h1">Главная</h1>
+{% if not group %}<p class="admin-notice error">Группа участников не подключена. <a href="{{ base }}/admin/settings">Настройки</a></p>{% endif %}
+<div class="tiles">
+  <a class="tile{{ ' accent' if stats.new }}" href="{{ base }}/admin/applications"><b>{{ stats.new }}</b><span>Новые заявки</span></a>
+  <a class="tile{{ ' warn' if stats.waiting }}" href="{{ base }}/admin/applications#done"><b>{{ stats.waiting }}</b><span>Одобрены, не в группе</span></a>
+  <a class="tile" href="{{ base }}/admin/tours"><b>{{ stats.tours }}</b><span>Туров на сайте</span></a>
+  <a class="tile" href="{{ base }}/admin/people"><b>{{ stats.people }}</b><span>Людей</span></a>
+</div>
+
+<div class="cols">
+  <section class="panel">
+    <div class="panel-head"><h2>Новые заявки</h2><a href="{{ base }}/admin/applications">Все →</a></div>
+    <table class="tbl">
+      {% for app, tour in new %}
+      <tr><td><a href="{{ base }}/admin/applications/{{ app.id }}">№{{ app.id }}</a></td><td>{{ app.name }}</td><td class="wrap">{{ tour.title }}</td><td class="muted">{{ app.created_at.strftime('%d.%m') }}</td></tr>
+      {% else %}<tr><td class="muted">Новых заявок нет</td></tr>{% endfor %}
+    </table>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Ближайшие туры</h2><a href="{{ base }}/admin/tours">Все →</a></div>
+    <table class="tbl">
+      <tr><th>Тур</th><th>Даты</th><th>Заявок</th></tr>
+      {% for tour in tours %}
+      <tr><td class="wrap"><a href="{{ base }}/admin/tours/{{ tour.id }}/edit">{{ tour.title }}</a></td><td>{{ tour.start_date.strftime('%d.%m.%Y') }}</td><td>{{ per_tour.get(tour.id, 0) }}</td></tr>
+      {% else %}<tr><td class="muted">Нет актуальных туров</td></tr>{% endfor %}
+    </table>
+  </section>
+  {% if waiting %}
+  <section class="panel">
+    <div class="panel-head"><h2>Ждут вступления в группу</h2></div>
+    <table class="tbl">
+      {% for app, tour in waiting %}
+      <tr><td><a href="{{ base }}/admin/applications/{{ app.id }}">{{ app.name }}</a></td><td class="wrap">{{ tour.title }}</td></tr>
+      {% endfor %}
+    </table>
+  </section>
+  {% endif %}
+  {% if jobs %}
+  <section class="panel">
+    <div class="panel-head"><h2>Система</h2></div>
+    <ul class="status-list">
+      {% for job in jobs %}<li class="{{ 'ok' if job.ok else 'problem' }}"><b>{{ job.name }}</b><span>{{ job.text }}</span></li>{% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+</div>
+{% endblock %}

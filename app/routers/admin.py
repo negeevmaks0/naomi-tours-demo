@@ -17,7 +17,7 @@ from aiogram.exceptions import TelegramAPIError
 from aiogram.utils.token import TokenValidationError
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.config import Settings
 from app.database import session_scope
@@ -25,6 +25,7 @@ from app.models import Application, Tour
 from app.models.application import STATUS_APPROVED, STATUS_NEW, STATUS_REJECTED
 from app.routers.pages import get_app_settings, templates
 from app.services import admin_contacts, app_settings, group_sync, health, publisher, telegram_group, tour_admin
+from app.services import people as people_service
 from app.services import tours as tour_service
 
 logger = logging.getLogger(__name__)
@@ -183,6 +184,10 @@ def _render(request: Request, name: str, context: dict, status_code: int = 200):
                 admin_contacts.remember_admin_url(session, url)
     notice = NOTICES.get(request.query_params.get("done", ""))
     jobs = health.system_state(request.app.state.settings) if context.get("active") else []
+    if context.get("active"):
+        with session_scope() as session:
+            context.setdefault("nav_new", session.scalar(
+                select(func.count()).select_from(Application).where(Application.status == STATUS_NEW)))
     return templates.TemplateResponse(request, f"admin/{name}",
                                       {"notice": notice, "jobs": jobs, "job_problems": [j for j in jobs if not j.ok],
                                        **context}, status_code=status_code)
@@ -222,10 +227,27 @@ def logout(settings: Settings = Depends(get_app_settings)):
     return response
 
 
-@router.get("")
-@router.get("/")
-def admin_home(settings: Settings = Depends(require_admin)):
-    return _redirect(settings, "/applications")
+@router.get("", response_class=HTMLResponse)
+@router.get("/", response_class=HTMLResponse)
+def dashboard(request: Request, settings: Settings = Depends(require_admin)):
+    today = tour_service.current_date()
+    with session_scope() as session:
+        rows = session.execute(select(Application, Tour).join(Tour, Application.tour_id == Tour.id)
+                               .order_by(Application.id.desc())).all()
+        tours = [t for t in session.scalars(select(Tour).order_by(Tour.start_date))
+                 if t.is_public(today)]
+        per_tour = dict(session.execute(select(Application.tour_id, func.count())
+                                        .where(Application.status != STATUS_REJECTED)
+                                        .group_by(Application.tour_id)).all())
+        people = len(people_service.group(a for a, _ in rows))
+    new = [(a, t) for a, t in rows if a.status == STATUS_NEW]
+    waiting = [(a, t) for a, t in rows if a.status == STATUS_APPROVED and not a.joined_at]
+    stats = {"new": len(new), "waiting": len(waiting), "tours": sum(1 for t in tours if t.listed),
+             "people": people, "total": len(rows)}
+    return _render(request, "dashboard.html", {
+        "active": "home", "stats": stats, "new": new[:8], "waiting": waiting[:8],
+        "tours": [t for t in tours if t.listed][:8], "per_tour": per_tour, "today": today,
+        **_group_context()})
 
 
 # ---------- группа ----------
@@ -326,6 +348,48 @@ def _approval_error(exc: Exception) -> str:
     if isinstance(exc, telegram_group.InviteError):
         return str(exc)
     return "Telegram не создал приглашение: проверьте, что бот — администратор группы с правом приглашать."
+
+
+@router.get("/applications/{application_id}", response_class=HTMLResponse)
+async def application_page(application_id: int, request: Request, settings: Settings = Depends(require_admin),
+                           bot: Bot | None = Depends(get_bot)):
+    if bot is not None:
+        await group_sync.refresh_joined(bot)
+    with session_scope() as session:
+        application = session.get(Application, application_id)
+        if application is None:
+            return _redirect(settings, "/applications")
+        tour = session.get(Tour, application.tour_id)
+        others = []
+        if application.telegram_user_id:
+            others = session.execute(select(Application, Tour).join(Tour, Application.tour_id == Tour.id).where(
+                Application.telegram_user_id == application.telegram_user_id, Application.id != application.id)
+                .order_by(Application.id.desc())).all()
+    return _render(request, "application.html", {
+        "active": "applications", "app": application, "tour": tour, "others": others,
+        "today": tour_service.current_date(), "person_key": people_service.key_of(application),
+        **_group_context()})
+
+
+# ---------- люди ----------
+
+@router.get("/people", response_class=HTMLResponse)
+def people_page(request: Request, settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        rows = session.execute(select(Application, Tour).join(Tour, Application.tour_id == Tour.id)
+                               .order_by(Application.id.desc())).all()
+    return _render(request, "people.html", {"active": "people", "people": people_service.summarize(rows)})
+
+
+@router.get("/people/{key}", response_class=HTMLResponse)
+def person_page(key: str, request: Request, settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        rows = session.execute(select(Application, Tour).join(Tour, Application.tour_id == Tour.id)
+                               .order_by(Application.id.desc())).all()
+    person = next((p for p in people_service.summarize(rows) if p.key == key), None)
+    if person is None:
+        return _redirect(settings, "/people")
+    return _render(request, "person.html", {"active": "people", "person": person})
 
 
 @router.post("/applications/{application_id}/approve")

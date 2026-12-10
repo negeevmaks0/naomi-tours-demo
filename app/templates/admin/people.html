@@ -1,0 +1,26 @@
+{% extends "admin/base.html" %}
+{% block title %}Люди{% endblock %}
+{% block content %}
+<h1 class="admin-h1">Люди{% if people %} <span class="muted">({{ people|length }})</span>{% endif %}</h1>
+{% if people %}
+<div class="panel flush">
+  <table class="tbl stack">
+    <thead><tr><th>Имя</th><th>Telegram</th><th>Телефон</th><th>Заявок</th><th>Одобрено</th><th>Последний тур</th></tr></thead>
+    <tbody>
+    {% for p in people %}
+    <tr>
+      <td class="title-cell"><a href="{{ base }}/admin/people/{{ p.key }}"><b>{{ p.name }}</b></a></td>
+      <td data-label="Telegram">{% if p.username %}@{{ p.username }}{% endif %}</td>
+      <td data-label="Телефон">{{ p.phone or '' }}</td>
+      <td data-label="Заявок">{{ p.total }}</td>
+      <td data-label="Одобрено">{{ p.approved }}</td>
+      <td class="wrap" data-label="Последний тур">{{ p.last[1].title }}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="admin-empty">Пока никто не оставлял заявок.</p>
+{% endif %}
+{% endblock %}

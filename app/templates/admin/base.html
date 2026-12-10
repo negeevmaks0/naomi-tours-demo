@@ -9,21 +9,28 @@
   <link rel="stylesheet" href="{{ static_url('css/admin.css') }}">
   <link rel="icon" href="{{ static_url('favicon.svg') }}" type="image/svg+xml">
 </head>
-<body class="admin">
+<body class="admin{% if active %} with-side{% endif %}">
   {% block header %}
-  <header class="admin-header">
-    <div class="admin-wrap admin-header-inner">
-      <span class="admin-brand"><span class="logo-mark">{% from "_icons.html" import icon with context %}{{ icon("compass") }}</span>Naomi Tours</span>
-      <nav class="admin-tabs">
-        <a href="{{ base }}/admin/applications" class="admin-tab{% if active == 'applications' %} active{% endif %}">Заявки</a>
-        <a href="{{ base }}/admin/tours" class="admin-tab{% if active == 'tours' %} active{% endif %}">Туры</a>
-        <a href="{{ base }}/admin/settings" class="admin-tab{% if active == 'settings' %} active{% endif %}">Настройки</a>
-      </nav>
+  {% from "_icons.html" import icon with context %}
+  <input type="checkbox" id="side-toggle" class="side-toggle">
+  <div class="side-bar"><label for="side-toggle" class="side-burger" aria-label="Меню">☰</label><span>{{ self.title() }}</span></div>
+  <label for="side-toggle" class="side-overlay" aria-hidden="true"></label>
+  <aside class="side">
+    <a class="side-brand" href="{{ base }}/admin/"><span class="logo-mark">{{ icon("compass") }}</span><span>Naomi Tours<small>админ</small></span></a>
+    <nav>
+      <a href="{{ base }}/admin/" class="{{ 'on' if active == 'home' }}"><i>📊</i>Главная</a>
+      <a href="{{ base }}/admin/applications" class="{{ 'on' if active == 'applications' }}"><i>📝</i>Заявки{% if nav_new %}<span class="nav-badge">{{ nav_new }}</span>{% endif %}</a>
+      <a href="{{ base }}/admin/people" class="{{ 'on' if active == 'people' }}"><i>👥</i>Люди</a>
+      <a href="{{ base }}/admin/tours" class="{{ 'on' if active == 'tours' }}"><i>🧳</i>Туры</a>
+      <a href="{{ base }}/admin/settings" class="{{ 'on' if active == 'settings' }}"><i>⚙️</i>Настройки</a>
+    </nav>
+    <div class="side-foot">
+      <a href="{{ site_home_url if site_home_url is defined else base ~ '/' }}" target="_blank" rel="noopener">Открыть сайт ↗</a>
       <form method="post" action="{{ base }}/admin/logout"><button class="admin-link" type="submit">Выйти</button></form>
     </div>
-  </header>
+  </aside>
   {% endblock %}
-  <main class="admin-wrap admin-main">
+  <main class="admin-main">
     {% if notice %}<p class="admin-notice {{ notice[0] }}" role="status">{{ notice[1] }}</p>{% endif %}
     {% for job in job_problems %}
     <p class="admin-notice error" role="alert">{{ job.name }}: {{ job.text }}. Сообщите разработчику.</p>

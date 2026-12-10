@@ -1,0 +1,60 @@
+{% extends "admin/base.html" %}
+{% block title %}Заявка №{{ app.id }}{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ base }}/admin/applications">← Заявки</a>
+<div class="admin-head-row">
+  <h1 class="admin-h1">Заявка №{{ app.id }} · {{ app.name }}</h1>
+  {% if app.status == "new" %}<span class="st st-new">Новая</span>
+  {% elif app.status == "approved" %}<span class="st {{ 'st-ok' if app.joined_at else 'st-wait' }}">{{ 'В группе' if app.joined_at else 'Одобрена, не в группе' }}</span>
+  {% else %}<span class="st st-off">Отклонена</span>{% endif %}
+</div>
+
+<div class="cols">
+  <section class="panel">
+    <h2>Человек</h2>
+    <dl class="dl">
+      <dt>Имя</dt><dd><a href="{{ base }}/admin/people/{{ person_key }}">{{ app.name }}</a></dd>
+      <dt>Телефон</dt><dd>{% if app.phone %}<a href="tel:{{ app.phone|replace(' ', '') }}">{{ app.phone }}</a>{% else %}—{% endif %}</dd>
+      <dt>Telegram</dt><dd>{% if app.telegram_username %}<a href="https://t.me/{{ app.telegram_username }}" target="_blank" rel="noopener">@{{ app.telegram_username }}</a>{% else %}—{% endif %}{% if app.telegram_user_id %} <span class="muted">ID {{ app.telegram_user_id }}</span>{% endif %}</dd>
+      <dt>Едут</dt><dd>{% if app.people %}{{ app.people }} чел.{% if app.children %}, из них детей: {{ app.children }}{% endif %}{% else %}—{% endif %}</dd>
+      <dt>Номеров</dt><dd>{{ app.rooms or '—' }}</dd>
+      <dt>Комментарий</dt><dd class="pre">{{ app.comment or '—' }}</dd>
+    </dl>
+  </section>
+  <section class="panel">
+    <h2>Тур</h2>
+    <dl class="dl">
+      <dt>Тур</dt><dd><a href="{{ base }}/admin/tours/{{ tour.id }}/edit">{{ tour.title }}</a></dd>
+      <dt>Даты</dt><dd>{{ format_date_range(tour.start_date, tour.end_date) }}</dd>
+      <dt>Цена</dt><dd>{{ tour.price_label or '—' }}</dd>
+      <dt>Подана</dt><dd>{{ app.created_at.strftime('%d.%m.%Y %H:%M') }}</dd>
+      {% if app.decided_at %}<dt>Решение</dt><dd>{{ app.decided_at.strftime('%d.%m.%Y %H:%M') }}</dd>{% endif %}
+      {% if app.joined_at %}<dt>В группе с</dt><dd>{{ app.joined_at.strftime('%d.%m.%Y %H:%M') }}</dd>{% endif %}
+    </dl>
+    {% if app.invite_error %}<p class="admin-error">{{ app.invite_error }}</p>{% endif %}
+    <div class="actions">
+      {% if app.status == "new" %}
+        {% set started = not tour.is_public(today) %}
+        <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/approve">
+          {% if started %}<input type="hidden" name="confirm" value="1">{% endif %}
+          <button class="admin-btn primary small" type="submit">{{ 'Одобрить всё равно' if started else 'Одобрить' }}</button>
+        </form>
+        <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/reject"><button class="admin-btn small" type="submit">Отклонить</button></form>
+      {% elif app.status == "approved" and not app.joined_at %}
+        <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/resend"><button class="admin-btn small" type="submit">Отправить приглашение ещё раз</button></form>
+      {% endif %}
+    </div>
+  </section>
+</div>
+
+{% if others %}
+<section class="panel">
+  <h2>Другие заявки этого человека</h2>
+  <table class="tbl">
+    {% for other, other_tour in others %}
+    <tr><td><a href="{{ base }}/admin/applications/{{ other.id }}">№{{ other.id }}</a></td><td class="wrap">{{ other_tour.title }}</td><td>{{ other.created_at.strftime('%d.%m.%Y') }}</td><td>{{ {'new': 'новая', 'approved': 'одобрена', 'rejected': 'отклонена'}[other.status] }}</td></tr>
+    {% endfor %}
+  </table>
+</section>
+{% endif %}
+{% endblock %}

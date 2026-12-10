@@ -697,3 +697,18 @@ def test_new_application_notifies_linked_admins(admin_client, admin_settings, fa
         session.expunge_all()
     assert asyncio.run(handlers.notify_admin(fake_bot, admin_settings, application, tour)) is True
     assert [c[1] for c in fake_bot.calls if c[0] == "message"] == [4242]
+
+
+def test_dashboard_application_page_and_people(admin_client):
+    login(admin_client)
+    app_id = add_application()
+    with session_scope() as session:
+        stored = session.get(Application, app_id)
+        stored.phone, stored.people, stored.children, stored.rooms = "+49 151 2345678", 3, 1, 2
+    home = admin_client.get("/admin/")
+    assert home.status_code == 200 and "Новые заявки" in home.text and f"/admin/applications/{app_id}" in home.text
+    detail = admin_client.get(f"/admin/applications/{app_id}").text
+    assert "+49 151 2345678" in detail and "3 чел., из них детей: 1" in detail and "Нас двое" in detail
+    people = admin_client.get("/admin/people").text
+    assert "Анна" in people and "/admin/people/tg555" in people
+    assert "Грузия" in admin_client.get("/admin/people/tg555").text
