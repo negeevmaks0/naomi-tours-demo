@@ -3,6 +3,7 @@
 :root {
   --navy: #0f2a44;
   --navy-2: #1a3d5f;
+  --heading: #0f2a44;
   --sea: #1f7a99;
   --sand: #f7f3ec;
   --sand-2: #efe7da;
@@ -31,7 +32,7 @@ body {
 }
 img { max-width: 100%; display: block; }
 a { color: var(--sea); }
-h1, h2, h3 { margin: 0 0 .5em; line-height: 1.2; color: var(--navy); }
+h1, h2, h3 { margin: 0 0 .5em; line-height: 1.2; color: var(--heading); }
 h1, h2 { font-family: var(--serif); font-weight: 700; letter-spacing: -.01em; }
 h1 { font-size: clamp(1.9rem, 6vw, 3rem); }
 h2 { font-size: clamp(1.4rem, 3.6vw, 1.9rem); }
@@ -62,7 +63,7 @@ p { margin: 0 0 1em; }
   -webkit-backdrop-filter: saturate(160%) blur(10px); border-bottom: 1px solid rgba(15, 42, 68, .08);
 }
 .header-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; }
-.logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--navy); }
+.logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--heading); }
 .logo-mark {
   display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px;
   background: linear-gradient(135deg, var(--accent), var(--gold)); color: #fff;
@@ -72,7 +73,7 @@ p { margin: 0 0 1em; }
 .logo-text b { font-weight: 700; }
 .nav { display: flex; gap: 6px; }
 .nav-link {
-  text-decoration: none; color: var(--navy); font-weight: 600; font-size: .95rem;
+  text-decoration: none; color: var(--heading); font-weight: 600; font-size: .95rem;
   padding: 8px 14px; border-radius: 999px; transition: background .15s;
 }
 .nav-link:hover { background: rgba(15, 42, 68, .07); }
@@ -110,7 +111,7 @@ p { margin: 0 0 1em; }
   display: inline-flex; align-items: center; gap: 6px; font-size: .8rem; font-weight: 600;
   padding: 5px 11px; border-radius: 999px; line-height: 1.2;
 }
-.chip-light { background: rgba(255, 255, 255, .92); color: var(--navy); }
+.chip-light { background: rgba(255, 255, 255, .92); color: var(--heading); }
 .chip-demo { background: #fff1e0; color: #a5530f; text-transform: uppercase; letter-spacing: .05em; font-size: .68rem; font-weight: 800; }
 
 /* --- Hero главной --- */
@@ -169,10 +170,10 @@ p { margin: 0 0 1em; }
   gap: 12px; border-top: 1px dashed var(--line);
 }
 .card-price small { display: block; font-size: .72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.card-price b { font-size: 1rem; color: var(--navy); }
+.card-price b { font-size: 1rem; color: var(--heading); }
 .card-go {
   display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none;
-  background: var(--sand); color: var(--navy); transition: background .2s, color .2s;
+  background: var(--sand); color: var(--heading); transition: background .2s, color .2s;
 }
 .card:hover .card-go { background: var(--accent); color: #fff; }
 
@@ -246,7 +247,7 @@ p { margin: 0 0 1em; }
 
 .route { display: flex; flex-wrap: wrap; align-items: center; gap: 0; margin-bottom: 8px; }
 .route-point {
-  position: relative; font-size: .9rem; font-weight: 600; color: var(--navy);
+  position: relative; font-size: .9rem; font-weight: 600; color: var(--heading);
   background: var(--surface); border: 1px solid var(--line); padding: 6px 14px; border-radius: 999px; margin: 4px 0;
 }
 .route-point:not(:last-child) { margin-right: 22px; }
@@ -279,7 +280,7 @@ p { margin: 0 0 1em; }
 .prices { display: flex; flex-direction: column; }
 .price-row { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
 .price-row:last-child { border-bottom: 0; }
-.price-row b { white-space: nowrap; color: var(--navy); font-size: 1.05rem; }
+.price-row b { white-space: nowrap; color: var(--heading); font-size: 1.05rem; }
 
 .two-col { display: grid; grid-template-columns: 1fr; gap: 0 20px; }
 @media (min-width: 720px) { .two-col { grid-template-columns: 1fr 1fr; } .two-col .block { margin-bottom: 0; } }
@@ -300,7 +301,7 @@ p { margin: 0 0 1em; }
 }
 @media (min-width: 960px) { .booking-card { position: sticky; top: 88px; } }
 .booking-label { font-size: .74rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); font-weight: 700; }
-.booking-price { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; color: var(--navy); line-height: 1.25; margin: 4px 0 16px; }
+.booking-price { font-family: var(--serif); font-size: 1.5rem; font-weight: 700; color: var(--heading); line-height: 1.25; margin: 4px 0 16px; }
 .booking-facts { list-style: none; margin: 0 0 20px; padding: 16px 0 0; border-top: 1px dashed var(--line); }
 .booking-facts li { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: .95rem; }
 .booking-facts .ico { color: var(--accent); }
@@ -314,7 +315,7 @@ p { margin: 0 0 1em; }
   box-shadow: 0 -6px 20px rgba(15, 42, 68, .08);
 }
 .sticky-info { display: flex; flex-direction: column; min-width: 0; }
-.sticky-info b { font-size: 1rem; line-height: 1.25; color: var(--navy); }
+.sticky-info b { font-size: 1rem; line-height: 1.25; color: var(--heading); }
 .sticky-info .sticky-note { color: var(--text); line-height: 1.25; }
 .sticky-info small { color: var(--muted); font-size: .8rem; }
 .sticky-cta .btn { padding: 11px 18px; white-space: nowrap; flex: none; }
@@ -365,11 +366,11 @@ p { margin: 0 0 1em; }
 /* --- Каталог --- */
 .catalog-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin: 8px 0 22px; }
 .catalog-count { margin: 0; color: var(--muted); }
-.catalog-count b { color: var(--navy); font-size: 1.1rem; }
+.catalog-count b { color: var(--heading); font-size: 1.1rem; }
 .sort { display: flex; align-items: center; gap: 10px; }
 .sort label { font-size: .85rem; color: var(--muted); }
 .sort select {
-  appearance: none; -webkit-appearance: none; font: inherit; font-weight: 600; color: var(--navy);
+  appearance: none; -webkit-appearance: none; font: inherit; font-weight: 600; color: var(--heading);
   padding: 9px 38px 9px 16px; border-radius: 999px; border: 1px solid var(--line); cursor: pointer;
   background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230f2a44' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center / 16px;
 }
@@ -411,7 +412,7 @@ p { margin: 0 0 1em; }
 .faq details { background: var(--surface); border-radius: var(--radius-sm); box-shadow: var(--shadow); padding: 0 22px; }
 .faq summary {
   list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px;
-  padding: 18px 0; font-weight: 700; color: var(--navy);
+  padding: 18px 0; font-weight: 700; color: var(--heading);
 }
 .faq summary::-webkit-details-marker { display: none; }
 .faq summary .ico { color: var(--accent); transition: transform .2s; }
@@ -439,12 +440,12 @@ p { margin: 0 0 1em; }
 .small-note { margin-top: 18px; font-size: .92rem; }
 
 /* --- Доработки после аудита --- */
-.btn-ghost { background: transparent; color: var(--navy); border: 1px solid var(--line); }
-.btn-ghost:hover { border-color: var(--navy); }
+.btn-ghost { background: transparent; color: var(--heading); border: 1px solid var(--line); }
+.btn-ghost:hover { border-color: var(--heading); }
 .notfound-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 8px; }
 .footer-organizer { margin-top: 10px; color: #c9d6e3; }
 .organizer-card { display: flex; gap: 14px; align-items: center; margin-top: 18px; padding: 16px 18px; background: var(--surface); border-radius: var(--radius-sm); box-shadow: var(--shadow); }
-.organizer-card b, .organizer-card span:not(.feature-icon):not(.booking-label) { display: block; color: var(--navy); }
+.organizer-card b, .organizer-card span:not(.feature-icon):not(.booking-label) { display: block; color: var(--heading); }
 .unlisted-note { display: flex; gap: 8px; align-items: flex-start; margin: 16px 0 0; padding: 12px 14px; border-radius: var(--radius-sm); background: #fff1e0; color: #7a4a10; font-size: .92rem; }
 /* --- Редакция без лишнего текста: новые элементы --- */
 .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -476,7 +477,7 @@ p { margin: 0 0 1em; }
 .about-points { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: 1fr 1fr; }
 .about-points li {
   display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: var(--radius-sm);
-  background: var(--surface); box-shadow: var(--shadow); color: var(--navy);
+  background: var(--surface); box-shadow: var(--shadow); color: var(--heading);
 }
 .about-points .ico { width: 26px; height: 26px; color: var(--accent); }
 
