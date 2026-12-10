@@ -2,31 +2,34 @@
 {% block title %}Заявки{% endblock %}
 {% block content %}
 {% if not group %}<p class="admin-notice error">Группа участников не подключена — одобрять заявки пока нельзя. <a href="{{ base }}/admin/settings">Настройки</a></p>{% endif %}
-
 {% if tour_filter %}<p class="filter-line">Тур: <b>{{ tour_filter.title }}</b> <a href="{{ base }}/admin/applications">✕ все туры</a></p>{% endif %}
-<h1 class="admin-h1">Новые заявки{% if new %} ({{ new|length }}){% endif %}</h1>
+
+<h1 class="admin-h1">Новые заявки{% if new %} <span class="muted">({{ new|length }})</span>{% endif %}</h1>
 {% if new %}
-<div class="admin-list">
+<div class="app-grid">
   {% for app, tour in new %}
   {% set started = not tour.is_public(today) %}
-  <article class="admin-card app-card">
-    <div class="app-main">
-      <p class="app-name"><a href="{{ base }}/admin/applications/{{ app.id }}">{{ app.name }}</a></p>
-      <p class="app-tour">{{ tour.title }} · {{ format_date_range(tour.start_date, tour.end_date) }}</p>
-      {% if started %}<p class="admin-error">{% if tour.is_finished(today) %}Тур уже завершился.{% else %}Тур уже начался.{% endif %}</p>{% endif %}
-      {% if app.phone or app.people %}<p class="app-meta">{% if app.phone %}📞 {{ app.phone }}{% endif %}{% if app.phone and app.people %} · {% endif %}{% if app.people %}👥 {{ app.people }} чел.{% if app.children %} (детей {{ app.children }}){% endif %}{% if app.rooms %}, номеров: {{ app.rooms }}{% endif %}{% endif %}</p>{% endif %}
-      {% if app.comment %}<p class="app-comment">«{{ app.comment }}»</p>{% endif %}
-      <p class="app-meta">{% if app.telegram_username %}@{{ app.telegram_username }} · {% endif %}заявка №{{ app.id }} от {{ app.created_at.strftime('%d.%m.%Y') }}</p>
-      {% if app.invite_error %}<p class="admin-error">{{ app.invite_error }}</p>{% endif %}
+  <article class="panel app-tile">
+    <div class="app-tile-head">
+      <a class="app-tile-name" href="{{ base }}/admin/applications/{{ app.id }}">{{ app.name }}</a>
+      <span class="muted">№{{ app.id }} · {{ app.created_at.strftime('%d.%m') }}</span>
     </div>
-    <div class="app-actions">
+    <p class="app-tile-tour">{{ tour.title }}<br><span class="muted">{{ format_date_range(tour.start_date, tour.end_date) }}</span></p>
+    {% if started %}<p class="admin-error">{% if tour.is_finished(today) %}Тур уже завершился.{% else %}Тур уже начался.{% endif %}</p>{% endif %}
+    <ul class="app-facts">
+      {% if app.phone %}<li>📞 {{ app.phone }}</li>{% endif %}
+      {% if app.people %}<li>👥 {{ app.people }} чел.{% if app.children %}, детей {{ app.children }}{% endif %}{% if app.rooms %} · {{ app.rooms }} ном.{% endif %}</li>{% endif %}
+      {% if app.telegram_username %}<li>✈️ @{{ app.telegram_username }}</li>{% endif %}
+    </ul>
+    {% if app.comment %}<p class="app-comment">«{{ app.comment }}»</p>{% endif %}
+    {% if app.invite_error %}<p class="admin-error">{{ app.invite_error }}</p>{% endif %}
+    <div class="actions">
       <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/approve">
         {% if started %}<input type="hidden" name="confirm" value="1">{% endif %}
-        <button class="admin-btn primary" type="submit">{% if started %}Одобрить всё равно{% else %}Одобрить{% endif %}</button>
+        <button class="admin-btn primary small" type="submit">{% if started %}Одобрить всё равно{% else %}Одобрить{% endif %}</button>
       </form>
-      <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/reject">
-        <button class="admin-btn" type="submit">Отклонить</button>
-      </form>
+      <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/reject"><button class="admin-btn small" type="submit">Отклонить</button></form>
+      <a class="admin-link" href="{{ base }}/admin/applications/{{ app.id }}">Подробнее</a>
     </div>
   </article>
   {% endfor %}
@@ -37,26 +40,24 @@
 
 {% if done %}
 <h2 class="admin-h2" id="done">Обработанные</h2>
-<div class="admin-table">
-  {% for app, tour in done %}
-  <div class="admin-row">
-    <a class="row-title" href="{{ base }}/admin/applications/{{ app.id }}">{{ app.name }}</a>
-    <span class="row-sub">{{ tour.title }}</span>
-    {% if app.status == "approved" %}
-      {% if app.joined_at %}
-      <span class="chip-status ok">В группе</span>
-      {% else %}
-      <span class="chip-status muted">Одобрена, ещё не вступил(а)</span>
-      <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/resend">
-        <button class="admin-btn small" type="submit">Отправить приглашение ещё раз</button>
-      </form>
-      {% endif %}
-    {% else %}
-    <span class="chip-status muted">Отклонена</span>
-    {% endif %}
-    {% if app.invite_error %}<span class="admin-error-inline">{{ app.invite_error }}</span>{% endif %}
-  </div>
-  {% endfor %}
+<div class="panel flush">
+  <table class="tbl stack">
+    <thead><tr><th>Имя</th><th>Тур</th><th>Состав</th><th>Статус</th><th>Оплата</th><th></th></tr></thead>
+    <tbody>
+    {% for app, tour in done %}
+    <tr>
+      <td class="title-cell"><a href="{{ base }}/admin/applications/{{ app.id }}"><b>{{ app.name }}</b></a></td>
+      <td class="wrap" data-label="Тур">{{ tour.title }}</td>
+      <td data-label="Состав">{% if app.people %}{{ app.people }} чел.{% endif %}</td>
+      <td>{% if app.status == "approved" %}<span class="st {{ 'st-ok' if app.joined_at else 'st-wait' }}">{{ 'В группе' if app.joined_at else 'Одобрена, ещё не вступил(а)' }}</span>{% else %}<span class="st st-off">Отклонена</span>{% endif %}
+        {% if app.invite_error %}<br><span class="admin-error-inline">{{ app.invite_error }}</span>{% endif %}</td>
+      <td data-label="Оплата">{% if app.status == "approved" %}{{ 'оплачено' if app.paid else '—' }}{% endif %}</td>
+      <td>{% if app.status == "approved" and not app.joined_at %}
+        <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/resend"><button class="admin-btn small" type="submit">Отправить приглашение ещё раз</button></form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
 </div>
 {% endif %}
 {% endblock %}

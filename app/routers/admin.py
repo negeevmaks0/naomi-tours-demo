@@ -245,7 +245,10 @@ def dashboard(request: Request, settings: Settings = Depends(require_admin)):
         people = len(people_service.group(a for a, _ in rows))
     new = [(a, t) for a, t in rows if a.status == STATUS_NEW]
     waiting = [(a, t) for a, t in rows if a.status == STATUS_APPROVED and not a.joined_at]
-    stats = {"new": len(new), "waiting": len(waiting), "tours": sum(1 for t in tours if t.listed),
+    week_ago = datetime.now(timezone.utc).timestamp() - 7 * 86400
+    week = sum(1 for a, _ in rows if a.created_at and a.created_at.replace(
+        tzinfo=a.created_at.tzinfo or timezone.utc).timestamp() >= week_ago)
+    stats = {"new": len(new), "waiting": len(waiting), "week": week, "tours": sum(1 for t in tours if t.listed),
              "people": people, "total": len(rows)}
     return _render(request, "dashboard.html", {
         "active": "home", "stats": stats, "new": new[:8], "waiting": waiting[:8],

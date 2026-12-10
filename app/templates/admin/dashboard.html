@@ -5,7 +5,7 @@
 {% if not group %}<p class="admin-notice error">Группа участников не подключена. <a href="{{ base }}/admin/settings">Настройки</a></p>{% endif %}
 <div class="tiles">
   <a class="tile{{ ' accent' if stats.new }}" href="{{ base }}/admin/applications"><b>{{ stats.new }}</b><span>Новые заявки</span></a>
-  <a class="tile{{ ' warn' if stats.waiting }}" href="{{ base }}/admin/applications#done"><b>{{ stats.waiting }}</b><span>Одобрены, не в группе</span></a>
+  <a class="tile" href="{{ base }}/admin/applications"><b>{{ stats.week }}</b><span>Заявок за 7 дней</span></a>
   <a class="tile" href="{{ base }}/admin/tours"><b>{{ stats.tours }}</b><span>Туров на сайте</span></a>
   <a class="tile" href="{{ base }}/admin/people"><b>{{ stats.people }}</b><span>Людей</span></a>
 </div>
