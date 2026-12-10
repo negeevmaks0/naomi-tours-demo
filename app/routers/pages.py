@@ -166,7 +166,7 @@ def catalog(
         "catalog.html",
         {"tours": tours, "sort": sort, "sort_options": SORT_OPTIONS, "active": "tours",
          "formats": [f for f in site_sections.formats(tours) if f.count],
-         "countries": site_sections.destinations(tours)},
+         "countries": site_sections.destinations(tours), "months": site_sections.month_options(tours)},
     )
 
 

@@ -9,18 +9,18 @@
 {% macro tour_table(tours, show_toggle=True) %}
 <div class="panel flush">
   <table class="tbl stack">
-    <thead><tr><th>Тур</th><th>Даты</th><th>Цена</th><th>Заявок</th><th>Едут</th><th>Оплатили</th>{% if show_toggle %}<th>На сайте</th>{% endif %}<th></th></tr></thead>
+    <thead><tr><th>Тур</th><th>Даты</th><th>Цена</th><th>Заявок</th><th>Едут</th><th>Оплатили</th><th>Группа</th>{% if show_toggle %}<th>На сайте</th>{% endif %}<th></th></tr></thead>
     <tbody>
     {% for tour in tours %}
     {% set c = counts.get(tour.id, {}) %}
     <tr>
-      <td class="title-cell wrap"><a href="{{ base }}/admin/tours/{{ tour.id }}/edit"><b>{{ tour.title }}</b></a>
-        {% if tour.forum_topic_id %}<span class="st st-ok small-st">в группе</span>{% endif %}</td>
+      <td class="title-cell wrap"><a href="{{ base }}/admin/tours/{{ tour.id }}/edit"><b>{{ tour.title }}</b></a></td>
       <td data-label="Даты">{{ format_date_range(tour.start_date, tour.end_date) }}</td>
       <td class="wrap" data-label="Цена">{{ tour.price_label }}</td>
       <td data-label="Заявок">{% if c.total %}<a href="{{ base }}/admin/applications?tour={{ tour.id }}">{{ c.total }}</a>{% if c.new %} <span class="st st-new small-st">+{{ c.new }}</span>{% endif %}{% else %}0{% endif %}</td>
       <td data-label="Едут">{{ c.people or 0 }}</td>
       <td data-label="Оплатили">{{ c.paid or 0 }}</td>
+      <td data-label="Группа">{% if tour.forum_topic_id %}<span class="st st-ok small-st">есть тема</span>{% else %}<span class="muted">—</span>{% endif %}</td>
       {% if show_toggle %}
       <td data-label="На сайте"><form method="post" action="{{ base }}/admin/tours/{{ tour.id }}/listed">
         <input type="checkbox" class="switch" title="Показывать на сайте"{% if tour.listed %} checked{% endif %} onchange="this.form.submit()"></form></td>

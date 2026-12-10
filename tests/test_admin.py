@@ -259,9 +259,25 @@ def test_photo_upload(admin_client, tmp_path, monkeypatch):
     image_path = tmp_path / "p.png"
     Image.new("RGB", (2400, 1200), "orange").save(image_path)
     with open(image_path, "rb") as fh:
-        admin_client.post("/admin/tours/new", data=TOUR_FORM, files={"photo": ("p.png", fh, "image/png")})
+        admin_client.post("/admin/tours/new", data=TOUR_FORM, files=[("photos", ("p.png", fh, "image/png"))])
     saved = Image.open(tmp_path / "frantsiya_2027_12.jpg")
     assert max(saved.size) == tour_admin.PHOTO_MAX_SIDE
+    with session_scope() as session:
+        tour = session.scalar(select(Tour).where(Tour.tour_code == "frantsiya_2027_12"))
+        tour_id, cover = tour.id, tour.image
+    small = tmp_path / "s.png"
+    Image.new("RGB", (300, 200), "blue").save(small)
+    with open(small, "rb") as a, open(small, "rb") as b:
+        admin_client.post(f"/admin/tours/{tour_id}/edit", data=TOUR_FORM,
+                          files=[("photos", ("a.png", a, "image/png")), ("photos", ("b.png", b, "image/png"))])
+    with session_scope() as session:
+        tour = session.get(Tour, tour_id)
+        assert tour.image == cover and len(tour.gallery) == 2
+        second = tour.gallery[0]
+    admin_client.post(f"/admin/tours/{tour_id}/edit", data={**TOUR_FORM, "remove_photo": cover, "cover": second})
+    with session_scope() as session:
+        tour = session.get(Tour, tour_id)
+        assert tour.image == second and cover not in tour.photos and len(tour.photos) == 2
 
 
 # ---------- бот и группа ----------
@@ -763,3 +779,13 @@ def test_tours_page_counts_and_quick_hide(admin_client):
         assert session.get(Tour, tour_id).listed is False
     filtered = admin_client.get(f"/admin/applications?tour={tour_id}").text
     assert "Грузия" in filtered and "все туры" in filtered
+
+
+def test_message_person_via_bot(admin_client, fake_bot):
+    login(admin_client)
+    app_id = add_application()
+    page = admin_client.get(f"/admin/applications/{app_id}").text
+    assert "Написать через бота" in page and "https://t.me/anna" in page
+    admin_client.post(f"/admin/applications/{app_id}/message", data={"text": "Есть одноместный номер"})
+    sent = [c for c in fake_bot.calls if c[0] == "message"]
+    assert sent and sent[-1][1] == 555 and "Есть одноместный номер" in sent[-1][2]

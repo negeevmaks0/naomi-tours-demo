@@ -22,13 +22,15 @@
     </form>
   </div>
 
-  {% if formats or countries|length > 1 %}
-  <div class="chips" id="filters">
-    <button type="button" class="chip on" data-filter="">Все</button>
-    {% for f in formats %}<button type="button" class="chip" data-filter="{{ f.key }}">{{ icon(f.key) }} {{ f.title }}</button>{% endfor %}
-    {% for country, count, first in countries %}<button type="button" class="chip" data-filter="{{ country }}">{{ country }} <small>{{ count }}</small></button>{% endfor %}
-  </div>
-  {% endif %}
+  <form class="filters" id="filters" onsubmit="return false">
+    <label class="filter"><span>Тип</span>
+      <select data-key="kind"><option value="">Все</option>{% for f in formats %}<option value="{{ f.key }}">{{ f.title }}</option>{% endfor %}</select></label>
+    <label class="filter"><span>Страна</span>
+      <select data-key="country"><option value="">Все</option>{% for country, count, first in countries %}<option value="{{ country }}">{{ country }}</option>{% endfor %}</select></label>
+    <label class="filter"><span>Месяц</span>
+      <select data-key="month"><option value="">Любой</option>{% for value, label in months %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></label>
+    <button type="button" class="filter-reset" id="filter-reset" hidden>Сбросить</button>
+  </form>
   {% if tours %}
   <div class="grid" id="catalog-grid">
     {% for tour in tours %}{% include "_tour_card.html" %}{% endfor %}
@@ -36,25 +38,43 @@
   {% else %}
   <p class="empty">Сейчас нет актуальных туров.</p>
   {% endif %}
+<p class="empty" id="filter-empty" hidden>Под эти условия туров нет. <button type="button" class="link-btn" onclick="document.getElementById('filter-reset').click()">Сбросить фильтры</button></p>
 <script>
-/* Фильтр каталога по формату или стране; выбор хранится в адресе (#plane, #Испания) */
+/* Фильтры каталога: тип, страна, месяц. Выбор хранится в адресе (#kind=plane&country=…) */
 (function () {
-  var chips = document.querySelectorAll('#filters .chip'), cards = document.querySelectorAll('#catalog-grid .card');
-  var count = document.querySelector('.catalog-count b');
-  function apply(value) {
-    var shown = 0;
+  var selects = document.querySelectorAll('#filters select'), cards = document.querySelectorAll('#catalog-grid .card');
+  var count = document.querySelector('.catalog-count b'), reset = document.getElementById('filter-reset');
+  var empty = document.getElementById('filter-empty');
+  function values() { var v = {}; selects.forEach(function (s) { v[s.dataset.key] = s.value; }); return v; }
+  function apply() {
+    var v = values(), shown = 0;
     cards.forEach(function (c) {
-      var ok = !value || c.dataset.country === value || (' ' + c.dataset.kinds + ' ').indexOf(' ' + value + ' ') >= 0;
+      var ok = (!v.kind || (' ' + c.dataset.kinds + ' ').indexOf(' ' + v.kind + ' ') >= 0)
+        && (!v.country || c.dataset.country === v.country) && (!v.month || c.dataset.month === v.month);
       c.hidden = !ok; if (ok) shown++;
     });
-    chips.forEach(function (ch) { ch.classList.toggle('on', ch.dataset.filter === value); });
     if (count) count.textContent = shown;
+    var active = v.kind || v.country || v.month;
+    reset.hidden = !active; empty.hidden = shown > 0;
+    selects.forEach(function (s) { s.classList.toggle('on', !!s.value); });
+    var hash = Object.keys(v).filter(function (k) { return v[k]; }).map(function (k) { return k + '=' + encodeURIComponent(v[k]); }).join('&');
+    history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search);
   }
-  chips.forEach(function (ch) { ch.addEventListener('click', function () {
-    history.replaceState(null, '', ch.dataset.filter ? '#' + ch.dataset.filter : location.pathname + location.search);
-    apply(ch.dataset.filter);
-  }); });
-  apply(decodeURIComponent(location.hash.slice(1)));
+  function fromHash() {
+    var raw = decodeURIComponent(location.hash.slice(1));
+    if (!raw) return;
+    if (raw.indexOf('=') < 0) {  /* старые ссылки: #plane или #Испания */
+      selects.forEach(function (s) { if (Array.prototype.some.call(s.options, function (o) { return o.value === raw; })) s.value = raw; });
+      return;
+    }
+    raw.split('&').forEach(function (pair) {
+      var kv = pair.split('='), s = document.querySelector('#filters select[data-key="' + kv[0] + '"]');
+      if (s) s.value = kv.slice(1).join('=');
+    });
+  }
+  selects.forEach(function (s) { s.addEventListener('change', apply); });
+  reset.addEventListener('click', function () { selects.forEach(function (s) { s.value = ''; }); apply(); });
+  fromHash(); apply();
 })();
 </script>
 </section>

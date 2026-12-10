@@ -128,7 +128,7 @@ def test_format_cards_link_to_filtered_catalog(client):
     html = client.get("/").text
     assert '<a class="format" href="/tours#plane"' in html
     catalog = client.get("/tours").text
-    assert 'data-filter="plane"' in catalog and 'data-kinds=' in catalog
+    assert '<option value="plane">' in catalog and 'data-kinds=' in catalog and 'data-month=' in catalog
 
 
 def test_home_has_no_unconfirmed_claims(client):

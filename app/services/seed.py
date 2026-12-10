@@ -82,6 +82,7 @@ _ADDED_COLUMNS = {
         "forum_topic_id": "INTEGER",
         "announcement_message_id": "INTEGER",
         "source": "VARCHAR(16) NOT NULL DEFAULT 'seed'",
+        "gallery": "JSON",
     },
     "applications": {
         "decided_at": "DATETIME",

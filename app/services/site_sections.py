@@ -26,6 +26,12 @@ def calendar(tours: list[Tour]) -> list[tuple[str, list[Tour]]]:
     return [(f"{_MONTHS[m - 1]} {y}", items) for (y, m), items in sorted(months.items())]
 
 
+def month_options(tours: list[Tour]) -> list[tuple[str, str]]:
+    """[("2027-03", "Март 2027"), ...] — месяцы, в которые есть выезды."""
+    keys = sorted({(t.start_date.year, t.start_date.month) for t in tours})
+    return [(f"{y}-{m:02d}", f"{_MONTHS[m - 1]} {y}") for y, m in keys]
+
+
 def destinations(tours: list[Tour]) -> list[tuple[str, int, Tour]]:
     """(страна, число туров, ближайший тур) — если тур один, ссылка ведёт прямо на него."""
     counts = Counter(t.destination for t in tours if t.destination)

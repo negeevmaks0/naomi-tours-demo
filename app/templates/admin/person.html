@@ -18,7 +18,7 @@
       <label class="field"><span>E-mail</span><input class="admin-input" name="email" type="email" value="{{ person.email }}"></label>
       <label class="field"><span>Город</span><input class="admin-input" name="city" value="{{ person.city }}"></label>
     </div>
-    <label class="field"><span>Заметки</span><textarea class="admin-input" name="notes" rows="4">{{ person.notes }}</textarea></label>
+    <label class="field"><span>Заметки</span><textarea class="admin-input autogrow" name="notes" rows="4">{{ person.notes }}</textarea></label>
     <div class="form-foot">
       {% if person.username %}<a class="admin-btn small" href="https://t.me/{{ person.username }}" target="_blank" rel="noopener">Написать в Telegram</a>{% endif %}
       <button class="admin-btn small" type="submit" data-save>Сохранить</button>

@@ -11,7 +11,7 @@ from aiogram.fsm.storage.base import StorageKey
 from aiogram.fsm.storage.memory import MemoryStorage
 from sqlalchemy import select
 
-from app.bot import handlers
+from app.bot import handlers, texts
 from app.models import Application, Tour
 
 USER = SimpleNamespace(id=555, username="test_user", full_name="Тест Тестов")
@@ -275,3 +275,25 @@ def test_custom_questions_are_asked_and_saved(db, settings):
     run(handlers.confirm_application(make_callback(handlers.CONFIRM), state, SimpleNamespace(send_message=AsyncMock()), settings))
     application = db.scalar(select(Application).order_by(Application.id.desc()))
     assert application.answers == [{"q": "Нужен трансфер?", "a": "Да, из Франкфурта"}]
+
+
+def test_free_text_from_applicant_is_forwarded_to_organizer(db, settings):
+    bot = SimpleNamespace(send_message=AsyncMock())
+    admin_settings = replace(settings, admin_chat_id=-100123)
+    _fill_application(db, admin_settings, "georgia_2027_03", bot, comment=None)
+    bot.send_message.reset_mock()
+    message = make_message("Можно взять одноместный номер?")
+    message.bot = bot
+    run(handlers.fallback(message, admin_settings))
+    chat_id, text = bot.send_message.call_args.args
+    assert chat_id == -100123 and "одноместный" in text and "заявка №" in text
+    assert last_text(message) == texts.FORWARDED
+
+
+def test_free_text_without_application_gets_welcome(db, settings):
+    bot = SimpleNamespace(send_message=AsyncMock())
+    message = make_message("Привет")
+    message.bot = bot
+    run(handlers.fallback(message, replace(settings, admin_chat_id=-100123)))
+    bot.send_message.assert_not_called()
+    assert last_text(message) != texts.FORWARDED

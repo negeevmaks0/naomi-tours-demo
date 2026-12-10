@@ -56,6 +56,8 @@ NOTICES = {
     "admin_removed": ("ok", "Уведомления для этого администратора отключены."),
     "settings_saved": ("ok", "Сохранено."),
     "info_requested": ("ok", "Бот попросил человека дополнить заявку."),
+    "message_sent": ("ok", "Сообщение отправлено через бота. Если человек ответит боту, бот перешлёт ответ вам в Telegram."),
+    "message_empty": ("error", "Напишите текст сообщения."),
     "info_request_failed": ("error", "Бот не смог написать человеку (возможно, он заблокировал бота)."),
     "code_regenerated": ("ok", "Выдан новый код подключения. Старый больше не действует."),
     "tour_saved": ("ok", "Тур сохранён. Сайт обновится примерно через минуту."),
@@ -500,6 +502,31 @@ async def request_info(application_id: int, settings: Settings = Depends(require
     return _redirect(settings, f"/applications/{application_id}", "info_requested")
 
 
+MESSAGE_MAX = 1500
+
+
+@router.post("/applications/{application_id}/message")
+async def message_person(application_id: int, text: str = Form(""), settings: Settings = Depends(require_admin),
+                         bot: Bot | None = Depends(get_bot)):
+    """Сообщение человеку от организатора через бота — когда у него нет @username."""
+    text = text.strip()[:MESSAGE_MAX]
+    if not text:
+        return _redirect(settings, f"/applications/{application_id}", "message_empty")
+    if bot is None:
+        return _redirect(settings, f"/applications/{application_id}", "no_bot")
+    with session_scope() as session:
+        application = session.get(Application, application_id)
+        if application is None or not application.telegram_user_id:
+            return _redirect(settings, "/applications")
+        user_id = application.telegram_user_id
+    try:
+        await bot.send_message(user_id, f"✉️ Сообщение от организатора:\n\n{text}", parse_mode=None)
+    except TelegramAPIError as exc:
+        logger.warning("Message for application %s failed: %s", application_id, exc.__class__.__name__)
+        return _redirect(settings, f"/applications/{application_id}", "info_request_failed")
+    return _redirect(settings, f"/applications/{application_id}", "message_sent")
+
+
 @router.post("/applications/{application_id}/approve")
 async def approve(application_id: int, confirm: str | None = Form(None),
                   settings: Settings = Depends(require_admin), bot: Bot | None = Depends(get_bot)):
@@ -662,13 +689,14 @@ async def save_tour(
     dates_are_demo: str | None = Form(None), transport: str = Form("Автобус"), duration: str = Form(""),
     price_label: str = Form(""), subtitle: str = Form(""), summary: str = Form(""), program: str = Form(""),
     included: str = Form(""), extras: str = Form(""), listed: str | None = Form(None),
-    photo: UploadFile | None = File(None),
+    photos: list[UploadFile] = File(default_factory=list),
+    remove_photo: list[str] = Form(default_factory=list), cover: str | None = Form(None),
     settings: Settings = Depends(require_admin),
     bot: Bot | None = Depends(get_bot),
 ):
     form = _form(title, destination, start_date, end_date, dates_are_demo, transport, duration, price_label,
                  subtitle, summary, program, included, extras, listed)
-    photo_bytes = await photo.read() if photo is not None and photo.filename else b""
+    uploads = [data for data in [await p.read() for p in photos if p is not None and p.filename] if data]
     try:
         with session_scope() as session:
             existing = session.get(Tour, tour_id) if tour_id else None
@@ -688,8 +716,8 @@ async def save_tour(
             for key, value in fields.items():
                 setattr(tour, key, value)
             tour.source = "admin"
-            if photo_bytes:
-                tour.image = tour_admin.save_photo(photo_bytes, tour.tour_code)
+            if uploads or remove_photo or (cover and cover != tour.image):
+                tour_admin.update_photos(tour, uploads, remove_photo, cover)
             session.flush()
             saved_id = tour.id
     except tour_admin.TourFormError as exc:

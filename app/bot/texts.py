@@ -189,3 +189,10 @@ CANCELLED = "Заявка отменена. Чтобы начать заново
 NOTHING_TO_CANCEL = "Сейчас нет незавершённой заявки."
 TEXT_EXPECTED = "Пожалуйста, отправьте текстовое сообщение."
 USE_BUTTONS = "Выберите вариант кнопками выше. Отменить — /cancel"
+
+
+FORWARDED = "Передали ваше сообщение организатору. Он ответит здесь или свяжется с вами."
+
+
+def forwarded_message(application, text: str) -> str:
+    return (f"💬 <b>{escape(application.name)}</b> (заявка №{application.id}) пишет:\n\n{escape(text)}")

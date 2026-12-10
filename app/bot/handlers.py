@@ -664,6 +664,35 @@ async def text_on_confirm(message: Message) -> None:
     await message.answer(texts.USE_BUTTONS)
 
 
+def _latest_application(user_id: int) -> Application | None:
+    with session_scope() as session:
+        return session.scalar(select(Application).where(Application.telegram_user_id == user_id)
+                              .order_by(Application.id.desc()).limit(1))
+
+
+async def forward_to_organizer(bot: Bot, settings: Settings, application: Application, text: str) -> bool:
+    """Пересылает организатору текст от человека с заявкой (например, ответ на его сообщение)."""
+    targets, admin_url = notification_targets(settings)
+    markup = None
+    if admin_url:
+        markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+            text="Открыть заявку", url=f"{admin_url}/applications/{application.id}")]])
+    delivered = False
+    for chat_id in targets:
+        try:
+            await bot.send_message(chat_id, texts.forwarded_message(application, text), reply_markup=markup)
+            delivered = True
+        except TelegramAPIError as exc:
+            logger.warning("Forward for application %s failed: %s", application.id, exc.__class__.__name__)
+    return delivered
+
+
 @router.message()
 async def fallback(message: Message, settings: Settings) -> None:
+    user = message.from_user
+    application = _latest_application(user.id) if user and message.text else None
+    if application is not None and not message.text.startswith("/"):
+        if await forward_to_organizer(message.bot, settings, application, message.text[:1500]):
+            await message.answer(texts.FORWARDED)
+            return
     await message.answer(texts.welcome(settings.site_is_public), reply_markup=catalog_keyboard(settings))

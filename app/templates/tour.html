@@ -29,6 +29,11 @@
   </div>
 </section>
 {% if tour.image_note %}<div class="container"><p class="caption">{{ icon("info") }}{{ tour.image_note }}</p></div>{% endif %}
+{% if tour.gallery %}
+<div class="container tour-gallery">
+  {% for path in tour.photos %}<a href="{{ static_url(path) }}" target="_blank" rel="noopener"><img src="{{ static_url(path) }}" alt="{{ tour.title }} — фото {{ loop.index }}" loading="lazy"></a>{% endfor %}
+</div>
+{% endif %}
 
 <div class="container tour-layout">
   <article class="tour-main">

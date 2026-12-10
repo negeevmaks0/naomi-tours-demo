@@ -26,7 +26,14 @@ class Tour(Base):
     transport: Mapped[str] = mapped_column(String(100), default="")
     image: Mapped[str | None] = mapped_column(String(200), nullable=True)
     image_note: Mapped[str] = mapped_column(Text, default="")
+    # Дополнительные фото (пути в static), обложка — image.
+    gallery: Mapped[list | None] = mapped_column(JSON, nullable=True)
     price_label: Mapped[str] = mapped_column(String(200), default="")
+
+    @property
+    def photos(self) -> list[str]:
+        """Все фото тура: обложка первой."""
+        return ([self.image] if self.image else []) + [p for p in (self.gallery or []) if p != self.image]
     summary: Mapped[str] = mapped_column(Text, default="")
     route: Mapped[list] = mapped_column(JSON, default=list)
     logistics: Mapped[list] = mapped_column(JSON, default=list)

@@ -41,31 +41,27 @@
     {% block content %}{% endblock %}
   </main>
   <footer class="site-footer">
-    <div class="container footer-grid">
+    <div class="container footer-row">
       <div class="footer-brand">
         <div class="logo logo-light"><span class="logo-mark">{{ icon("compass") }}</span><span class="logo-text">Naomi<b>Tours</b></span></div>
-        <p>Групповые поездки из Германии: авиатуры, автобусные туры и отдых на море. Выезд из Франкфурта-на-Майне и Майнца.</p>
-        <p>Заявка — через Telegram, без регистрации. Место подтверждает организатор.</p>
-        {% if organizer %}<p class="footer-organizer">Организатор: {{ organizer.name }}{% if organizer.name and organizer.contact %} · {% endif %}{{ organizer.contact }}</p>{% endif %}
+        <p>Групповые поездки из Франкфурта и Майнца</p>
       </div>
       {% set dests = footer_destinations() %}
       {% if dests %}
-      <nav class="footer-col" aria-label="Направления">
-        <h4>Направления</h4>
-        {% for place, count, first in dests %}<a href="{{ base }}/tours{% if count == 1 %}/{{ first.tour_code }}{% else %}#{{ place }}{% endif %}">{{ place }}</a>{% endfor %}
+      <nav class="footer-links" aria-label="Направления">
+        {% for place, count, first in dests %}<a href="{{ base }}/tours{% if count == 1 %}/{{ first.tour_code }}{% else %}#country={{ place }}{% endif %}">{{ place }}</a>{% endfor %}
       </nav>
       {% endif %}
-      <nav class="footer-col" aria-label="Разделы">
-        <h4>Разделы</h4>
+      <nav class="footer-links" aria-label="Разделы">
         <a href="{{ base }}/tours">Туры</a>
         <a href="{{ base }}/how">Как записаться</a>
         <a href="{{ base }}/how#faq">Вопросы</a>
         <a href="{{ base }}/about">О нас</a>
-        {% if footer_bot_link %}<a href="{{ footer_bot_link }}" target="_blank" rel="noopener">Бот в Telegram</a>{% endif %}
+        {% if footer_bot_link %}<a href="{{ footer_bot_link }}" target="_blank" rel="noopener">Telegram</a>{% endif %}
       </nav>
     </div>
     <div class="container footer-bottom">
-      <p>Демо-версия. Даты с пометкой «условные» показаны для примера.</p>
+      <p>{% if organizer.name %}Организатор: {{ organizer.name }}{% if organizer.contact %} · {{ organizer.contact }}{% endif %} · {% endif %}Демо-версия, даты «условно» — для примера.</p>
     </div>
   </footer>
 </body>

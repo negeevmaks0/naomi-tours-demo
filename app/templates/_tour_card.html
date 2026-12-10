@@ -1,5 +1,5 @@
 {% from "_icons.html" import icon, transport_icon, tour_visual with context %}
-<a class="card" href="{{ base }}/tours/{{ tour.tour_code }}" data-kinds="{{ tour_kinds(tour)|join(' ') }}" data-country="{{ tour.destination }}">
+<a class="card" href="{{ base }}/tours/{{ tour.tour_code }}" data-kinds="{{ tour_kinds(tour)|join(' ') }}" data-country="{{ tour.destination }}" data-month="{{ tour.start_date.strftime('%Y-%m') }}">
   <div class="card-media">
     {{ tour_visual(tour, "card-img") }}
     <div class="card-chips">

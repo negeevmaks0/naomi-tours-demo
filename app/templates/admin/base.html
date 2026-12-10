@@ -43,9 +43,21 @@
   </main>
 <script>
 /* Кнопка «Сохранить» подсвечивается только когда в форме что-то изменили */
+function formState(f) {
+  return Array.prototype.map.call(f.elements, function (el) {
+    return el.type === 'checkbox' || el.type === 'radio' ? el.checked : el.value; }).join('\u0001');
+}
 document.querySelectorAll('form[data-dirty]').forEach(function (f) {
-  var b = f.querySelector('[data-save]');
-  f.addEventListener('input', function () { b && b.classList.add('primary'); });
+  var b = f.querySelector('[data-save]'), initial = formState(f);
+  f.addEventListener('input', function () { b && b.classList.toggle('primary', formState(f) !== initial); });
+});
+/* Поля текста растут под содержимое (до предела), руками не растягиваются */
+document.querySelectorAll('textarea.autogrow').forEach(function (t) {
+  function fit() {
+    var border = t.offsetHeight - t.clientHeight;
+    t.style.height = '0px'; t.style.height = Math.min(t.scrollHeight + border, 360) + 'px';
+  }
+  t.addEventListener('input', fit); fit(); window.addEventListener('load', fit);
 });
 </script>
 </body>

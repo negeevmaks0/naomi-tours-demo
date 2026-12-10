@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import io
+import secrets
 import re
 from dataclasses import dataclass, field
 from datetime import date
@@ -139,7 +140,10 @@ def make_tour_code(session: Session, destination: str, start: date) -> str:
     return code
 
 
-def save_photo(data: bytes, tour_code: str) -> str:
+MAX_PHOTOS = 9
+
+
+def save_photo(data: bytes, tour_code: str, suffix: str = "") -> str:
     """Сохраняет фото тура (уменьшенное, JPEG) и возвращает путь для Tour.image."""
     if len(data) > MAX_PHOTO_BYTES:
         raise TourFormError("Фото больше 10 МБ — выберите файл поменьше.")
@@ -150,5 +154,24 @@ def save_photo(data: bytes, tour_code: str) -> str:
         raise TourFormError("Не удалось прочитать фото. Подойдут JPG или PNG.") from exc
     image.thumbnail((PHOTO_MAX_SIDE, PHOTO_MAX_SIDE))
     UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
-    image.save(UPLOADS_DIR / f"{tour_code}.jpg", quality=82, optimize=True, progressive=True)
-    return f"images/uploads/{tour_code}.jpg"
+    name = f"{tour_code}{suffix}.jpg"
+    image.save(UPLOADS_DIR / name, quality=82, optimize=True, progressive=True)
+    return f"images/uploads/{name}"
+
+
+def update_photos(tour, uploads: list[bytes], remove: list[str], cover: str | None) -> None:
+    """Убирает отмеченные фото, добавляет новые (не больше MAX_PHOTOS), выбирает обложку.
+
+    Файлы с диска не удаляются: исходные фото туров не должны теряться по ошибке.
+    """
+    photos = [p for p in tour.photos if p not in remove]
+    room = MAX_PHOTOS - len(photos)
+    if len(uploads) > room:
+        raise TourFormError(f"Можно не больше {MAX_PHOTOS} фото у тура.")
+    for data in uploads:
+        photos.append(save_photo(data, tour.tour_code, "" if not photos and not tour.image else f"-{secrets.token_hex(3)}"))
+    if cover in photos:
+        photos.remove(cover)
+        photos.insert(0, cover)
+    tour.image = photos[0] if photos else None
+    tour.gallery = photos[1:]

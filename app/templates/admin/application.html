@@ -15,16 +15,27 @@
     <dl class="dl">
       <dt>Имя</dt><dd><a href="{{ base }}/admin/people/{{ person_key }}">{{ app.name }}</a></dd>
       <dt>Телефон</dt><dd>{% if app.phone %}<a href="tel:{{ app.phone|replace(' ', '') }}">{{ app.phone }}</a>{% else %}—{% endif %}</dd>
-      <dt>Telegram</dt><dd>{% if app.telegram_username %}<a href="https://t.me/{{ app.telegram_username }}" target="_blank" rel="noopener">@{{ app.telegram_username }}</a>{% else %}—{% endif %}</dd>
+      <dt>Telegram</dt><dd>{% if app.telegram_username %}<a href="https://t.me/{{ app.telegram_username }}" target="_blank" rel="noopener">@{{ app.telegram_username }}</a>{% elif app.telegram_user_id %}без @username — можно написать через бота{% else %}—{% endif %}</dd>
       <dt>Едут</dt><dd>{% if app.people %}{{ app.people }} чел.{% if app.children %}, из них детей: {{ app.children }}{% endif %}{% else %}—{% endif %}</dd>
       <dt>Номеров</dt><dd>{{ app.rooms or '—' }}</dd>
       {% for item in app.answers or [] %}<dt>{{ item.q }}</dt><dd>{{ item.a }}</dd>{% endfor %}
       <dt>Комментарий</dt><dd class="pre">{{ app.comment or '—' }}</dd>
     </dl>
-    {% if missing and app.telegram_user_id %}
-    <form class="actions" method="post" action="{{ base }}/admin/applications/{{ app.id }}/request-info">
-      <button class="admin-btn small" type="submit">✉️ Запросить недостающее</button>
-    </form>
+    <div class="actions contact-actions">
+      {% if app.telegram_username %}<a class="admin-btn small" href="https://t.me/{{ app.telegram_username }}" target="_blank" rel="noopener">Написать в Telegram</a>{% endif %}
+      {% if app.phone %}<a class="admin-btn small" href="tel:{{ app.phone|replace(' ', '') }}">Позвонить</a>{% endif %}
+      {% if missing and app.telegram_user_id %}
+      <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/request-info"><button class="admin-btn small" type="submit">Запросить недостающее</button></form>
+      {% endif %}
+    </div>
+    {% if app.telegram_user_id %}
+    <details class="bot-message"{% if not app.telegram_username and not app.phone %} open{% endif %}>
+      <summary>Написать через бота</summary>
+      <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/message">
+        <textarea class="admin-input autogrow" name="text" maxlength="1500" placeholder="Например: Здравствуйте! Есть вопрос по вашей заявке…" required></textarea>
+        <button class="admin-btn small" type="submit">Отправить</button>
+      </form>
+    </details>
     {% endif %}
   </section>
   <section class="panel">
@@ -62,7 +73,7 @@
     </form>{% endif %}
   </div>
   <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/note" data-dirty>
-    <textarea class="admin-input note-input" name="admin_note" rows="3" placeholder="Заметка — видна только в админке">{{ app.admin_note }}</textarea>
+    <textarea class="admin-input note-input autogrow" name="admin_note" rows="3" placeholder="Заметка — видна только в админке">{{ app.admin_note }}</textarea>
     <div class="form-foot"><button class="admin-btn small" type="submit" data-save>Сохранить заметку</button></div>
   </form>
 </section>
