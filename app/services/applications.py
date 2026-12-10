@@ -36,6 +36,21 @@ def normalize_comment(raw: str | None) -> str:
     return comment
 
 
+PHONE_MIN_DIGITS = 6
+PHONE_MAX_DIGITS = 15
+
+
+def normalize_phone(raw: str | None) -> str:
+    """Телефон для связи: +, цифры, пробелы, скобки и дефисы; 6–15 цифр. Пустая строка — не указан."""
+    phone = " ".join((raw or "").split())
+    if not phone:
+        return ""
+    digits = sum(ch.isdigit() for ch in phone)
+    if any(not (ch.isdigit() or ch in "+ ()-") for ch in phone) or not PHONE_MIN_DIGITS <= digits <= PHONE_MAX_DIGITS:
+        raise ApplicationValidationError("Не похоже на номер телефона. Пример: +49 151 2345678.")
+    return phone
+
+
 def create_application(
     session: Session,
     tour: Tour,
@@ -43,6 +58,10 @@ def create_application(
     comment: str = "",
     telegram_user_id: int | None = None,
     telegram_username: str | None = None,
+    phone: str = "",
+    people: int | None = None,
+    children: int | None = None,
+    rooms: int | None = None,
 ) -> Application:
     application = Application(
         tour_id=tour.id,
@@ -50,6 +69,10 @@ def create_application(
         comment=normalize_comment(comment),
         telegram_user_id=telegram_user_id,
         telegram_username=telegram_username or None,
+        phone=normalize_phone(phone) or None,
+        people=people,
+        children=children,
+        rooms=rooms,
     )
     session.add(application)
     session.flush()

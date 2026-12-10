@@ -80,14 +80,45 @@ def name_accepted(name: str) -> str:
     return f"Приятно познакомиться, {escape(name)}!"
 
 
+def ask_phone() -> str:
+    return ("Телефон для связи — чтобы организатор мог вам позвонить.\n"
+            "<i>Нажмите кнопку, напишите номер или нажмите «Пропустить».</i>")
+
+
+def ask_people() -> str:
+    return "Сколько человек поедет, включая детей?"
+
+
+def ask_children() -> str:
+    return "Сколько из них детей?"
+
+
+def ask_rooms() -> str:
+    return "Сколько номеров (комнат) вам нужно?"
+
+
+def party_line(people: int | None, children: int | None, rooms: int | None) -> str:
+    """«3 чел., из них детей: 1 · номеров: 2» — пустая строка, если ничего не указано."""
+    parts = []
+    if people:
+        party = f"{people} чел."
+        if children:
+            party += f", из них детей: {children}"
+        parts.append(party)
+    if rooms:
+        parts.append(f"номеров: {rooms}")
+    return " · ".join(parts)
+
+
 def ask_comment() -> str:
     return (
-        "Комментарий для организатора — например, сколько вас человек.\n"
+        "Комментарий для организатора — пожелания по размещению, вопросы.\n"
         "<i>Можно пропустить. Паспортные и платёжные данные не нужны.</i>"
     )
 
 
-def summary(tour: Tour, name: str, comment: str, username: str | None) -> str:
+def summary(tour: Tour, name: str, comment: str, username: str | None, phone: str = "",
+            people: int | None = None, children: int | None = None, rooms: int | None = None) -> str:
     lines = [
         "<b>Проверьте заявку</b>",
         "",
@@ -95,6 +126,11 @@ def summary(tour: Tour, name: str, comment: str, username: str | None) -> str:
         f"📅 <b>Даты:</b> {escape(tour_dates(tour))}",
         f"👤 <b>Имя:</b> {escape(name)}",
     ]
+    if phone:
+        lines.append(f"📞 <b>Телефон:</b> {escape(phone)}")
+    party = party_line(people, children, rooms)
+    if party:
+        lines.append(f"👥 <b>Состав:</b> {escape(party)}")
     if comment:
         lines.append(f"💬 <b>Комментарий:</b> {escape(comment)}")
     if username:
@@ -133,6 +169,8 @@ def admin_notification(application: Application, tour: Tour) -> str:
         f"🧳 {escape(tour.title)} [{escape(tour.tour_code)}]",
         f"📅 {escape(tour_dates(tour))}",
         f"👤 {escape(application.name)}",
+        f"📞 {escape(application.phone) if application.phone else '—'}",
+        f"👥 {escape(party_line(application.people, application.children, application.rooms)) or '—'}",
         f"✈️ {username} (ID {application.telegram_user_id or '—'})",
         f"💬 {escape(application.comment) if application.comment else '—'}",
     ])
@@ -145,4 +183,4 @@ ADMIN_LINK_FAILED = ("Код не подошёл: он одноразовый и
 CANCELLED = "Заявка отменена. Чтобы начать заново, откройте тур на сайте и нажмите «Оставить заявку»."
 NOTHING_TO_CANCEL = "Сейчас нет незавершённой заявки."
 TEXT_EXPECTED = "Пожалуйста, отправьте текстовое сообщение."
-USE_BUTTONS = "Подтвердите или отмените заявку кнопками выше. Отменить — /cancel"
+USE_BUTTONS = "Выберите вариант кнопками выше. Отменить — /cancel"

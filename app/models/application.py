@@ -29,6 +29,11 @@ class Application(Base):
     comment: Mapped[str] = mapped_column(Text, default="")
     telegram_user_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     telegram_username: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    # Необязательные сведения для организатора (как в её обычной переписке): телефон, состав, номера.
+    phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    people: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    children: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    rooms: Mapped[int | None] = mapped_column(Integer, nullable=True)
     # new — ждёт решения, approved — одобрена (отправлено приглашение), rejected — отклонена.
     status: Mapped[str] = mapped_column(String(32), default=STATUS_NEW)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utc_now)

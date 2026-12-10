@@ -40,6 +40,7 @@ from app.services.applications import (
     find_active_application,
     normalize_comment,
     normalize_name,
+    normalize_phone,
 )
 
 logger = logging.getLogger(__name__)
@@ -56,8 +57,18 @@ CAPTION_LIMIT = 1024  # ограничение Telegram на подпись к �
 _user_locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
 
 
+PEOPLE_PREFIX = "people:"
+CHILDREN_PREFIX = "children:"
+ROOMS_PREFIX = "rooms:"
+SKIP_PHONE_TEXT = "Пропустить"
+
+
 class ApplicationForm(StatesGroup):
     name = State()
+    phone = State()
+    people = State()
+    children = State()
+    rooms = State()
     comment = State()
     confirm = State()
 
@@ -91,6 +102,24 @@ def name_keyboard(user: User | None) -> ReplyKeyboardMarkup | ReplyKeyboardRemov
         resize_keyboard=True,
         one_time_keyboard=True,
     )
+
+
+def phone_keyboard() -> ReplyKeyboardMarkup:
+    return ReplyKeyboardMarkup(
+        keyboard=[[KeyboardButton(text="📱 Отправить мой номер", request_contact=True)],
+                  [KeyboardButton(text=SKIP_PHONE_TEXT)]],
+        resize_keyboard=True,
+        one_time_keyboard=True,
+    )
+
+
+def number_keyboard(prefix: str, numbers: range, extra: tuple[str, int] | None = None) -> InlineKeyboardMarkup:
+    buttons = [InlineKeyboardButton(text=str(n), callback_data=f"{prefix}{n}") for n in numbers]
+    rows = [buttons[i:i + 5] for i in range(0, len(buttons), 5)]
+    if extra:
+        rows.append([InlineKeyboardButton(text=extra[0], callback_data=f"{prefix}{extra[1]}")])
+    rows.append([InlineKeyboardButton(text="Отменить", callback_data=CANCEL)])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def comment_keyboard() -> InlineKeyboardMarkup:
@@ -203,7 +232,8 @@ async def _show_summary(message: Message, state: FSMContext, username: str | Non
         return
     await state.set_state(ApplicationForm.confirm)
     await message.answer(
-        texts.summary(lookup.tour, data["name"], data.get("comment", ""), username),
+        texts.summary(lookup.tour, data["name"], data.get("comment", ""), username, data.get("phone", ""),
+                      data.get("people"), data.get("children"), data.get("rooms")),
         reply_markup=confirm_keyboard(),
     )
 
@@ -291,9 +321,81 @@ async def process_name(message: Message, state: FSMContext) -> None:
         await message.answer(f"{exc} Попробуйте ещё раз или /cancel.")
         return
     await state.update_data(name=name)
+    await state.set_state(ApplicationForm.phone)
+    await message.answer(texts.name_accepted(name))
+    await message.answer(texts.ask_phone(), reply_markup=phone_keyboard())
+
+
+async def _phone_accepted(message: Message, state: FSMContext, phone: str) -> None:
+    await state.update_data(phone=phone)
+    await state.set_state(ApplicationForm.people)
+    await message.answer("Записал." if phone else "Хорошо, без телефона.", reply_markup=ReplyKeyboardRemove())
+    await message.answer(texts.ask_people(), reply_markup=number_keyboard(PEOPLE_PREFIX, range(1, 11)))
+
+
+@router.message(ApplicationForm.phone, F.contact)
+async def process_phone_contact(message: Message, state: FSMContext) -> None:
+    contact = message.contact
+    if message.from_user and contact.user_id and contact.user_id != message.from_user.id:
+        await message.answer("Это чужой контакт. Отправьте свой номер кнопкой или напишите его.")
+        return
+    await _phone_accepted(message, state, normalize_phone(contact.phone_number))
+
+
+@router.message(ApplicationForm.phone, F.text)
+async def process_phone_text(message: Message, state: FSMContext) -> None:
+    if message.text.strip() == SKIP_PHONE_TEXT:
+        await _phone_accepted(message, state, "")
+        return
+    try:
+        phone = normalize_phone(message.text)
+    except ApplicationValidationError as exc:
+        await message.answer(f"{exc} Или нажмите «{SKIP_PHONE_TEXT}».")
+        return
+    await _phone_accepted(message, state, phone)
+
+
+def _number(callback: CallbackQuery, prefix: str) -> int | None:
+    raw = callback.data.removeprefix(prefix)
+    return int(raw) if raw.isdigit() else None
+
+
+@router.callback_query(ApplicationForm.people, F.data.startswith(PEOPLE_PREFIX))
+async def choose_people(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+    people = _number(callback, PEOPLE_PREFIX)
+    if not people:
+        return
+    await _drop_buttons(callback.message)
+    await state.update_data(people=people)
+    await state.set_state(ApplicationForm.children)
+    await callback.message.answer(f"Человек: {people}. " + texts.ask_children(),
+                                  reply_markup=number_keyboard(CHILDREN_PREFIX, range(0, people)))
+
+
+@router.callback_query(ApplicationForm.children, F.data.startswith(CHILDREN_PREFIX))
+async def choose_children(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+    children = _number(callback, CHILDREN_PREFIX)
+    if children is None:
+        return
+    await _drop_buttons(callback.message)
+    await state.update_data(children=children)
+    await state.set_state(ApplicationForm.rooms)
+    await callback.message.answer(f"Детей: {children}. " + texts.ask_rooms(),
+                                  reply_markup=number_keyboard(ROOMS_PREFIX, range(1, 6), ("Не знаю / решим позже", 0)))
+
+
+@router.callback_query(ApplicationForm.rooms, F.data.startswith(ROOMS_PREFIX))
+async def choose_rooms(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+    rooms = _number(callback, ROOMS_PREFIX)
+    if rooms is None:
+        return
+    await _drop_buttons(callback.message)
+    await state.update_data(rooms=rooms or None)
     await state.set_state(ApplicationForm.comment)
-    await message.answer(texts.name_accepted(name), reply_markup=ReplyKeyboardRemove())
-    await message.answer(texts.ask_comment(), reply_markup=comment_keyboard())
+    await callback.message.answer(texts.ask_comment(), reply_markup=comment_keyboard())
 
 
 @router.message(ApplicationForm.comment, F.text)
@@ -344,6 +446,10 @@ async def confirm_application(callback: CallbackQuery, state: FSMContext, bot: B
                 comment=data.get("comment", ""),
                 telegram_user_id=user.id if user else None,
                 telegram_username=user.username if user else None,
+                phone=data.get("phone", ""),
+                people=data.get("people"),
+                children=data.get("children"),
+                rooms=data.get("rooms"),
             )
         await state.clear()
     logger.info("Demo application %s saved for tour %s", application.id, tour.tour_code)
@@ -441,12 +547,12 @@ async def join_request(request: ChatJoinRequest, bot: Bot) -> None:
         logger.warning("Welcome message failed: %s", exc.__class__.__name__)
 
 
-@router.message(StateFilter(ApplicationForm.name, ApplicationForm.comment))
+@router.message(StateFilter(ApplicationForm.name, ApplicationForm.phone, ApplicationForm.comment))
 async def non_text_in_form(message: Message) -> None:
     await message.answer(texts.TEXT_EXPECTED)
 
 
-@router.message(ApplicationForm.confirm)
+@router.message(StateFilter(ApplicationForm.people, ApplicationForm.children, ApplicationForm.rooms, ApplicationForm.confirm))
 async def text_on_confirm(message: Message) -> None:
     await message.answer(texts.USE_BUTTONS)
 

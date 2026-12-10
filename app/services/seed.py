@@ -88,6 +88,10 @@ _ADDED_COLUMNS = {
         "invite_link": "VARCHAR(200)",
         "invite_error": "VARCHAR(300)",
         "joined_at": "DATETIME",
+        "phone": "VARCHAR(32)",
+        "people": "INTEGER",
+        "children": "INTEGER",
+        "rooms": "INTEGER",
     },
 }
 

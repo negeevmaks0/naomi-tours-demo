@@ -113,6 +113,10 @@ def _fill_application(db, settings, code: str, bot, comment: str | None = "На�
     state = make_state()
     run(handlers.apply_start(make_callback(f"apply:{tour_id(db, code)}"), state, settings))
     run(handlers.process_name(make_message("  Анна   Тест "), state))
+    run(handlers.process_phone_text(make_message("+49 151 2345678"), state))
+    run(handlers.choose_people(make_callback(f"{handlers.PEOPLE_PREFIX}3"), state))
+    run(handlers.choose_children(make_callback(f"{handlers.CHILDREN_PREFIX}1"), state))
+    run(handlers.choose_rooms(make_callback(f"{handlers.ROOMS_PREFIX}2"), state))
     if comment is None:
         summary_msg = make_callback(handlers.SKIP_COMMENT)
         run(handlers.skip_comment(summary_msg, state, settings))
@@ -228,3 +232,22 @@ def test_public_site_url_used_in_all_links(db, settings):
     assert button_urls(last_markup(start(None, public))) == [f"{site}/tours"]
     assert button_urls(last_markup(start("georgia_2027_03", public))) == [f"{site}/tours/georgia_2027_03"]
     assert button_urls(last_markup(start("no_such_tour", public))) == [f"{site}/tours"]
+
+
+def test_application_collects_phone_party_and_rooms(db, settings):
+    bot = SimpleNamespace(send_message=AsyncMock())
+    _, summary_text, _ = _fill_application(db, settings, "georgia_2027_03", bot)
+    assert "+49 151 2345678" in summary_text and "3 чел., из них детей: 1 · номеров: 2" in summary_text
+    application = db.scalar(select(Application).order_by(Application.id.desc()))
+    assert (application.phone, application.people, application.children, application.rooms) == \
+        ("+49 151 2345678", 3, 1, 2)
+
+
+def test_phone_is_validated_and_can_be_skipped(db, settings):
+    state = make_state()
+    run(state.set_state(handlers.ApplicationForm.phone))
+    bad = make_message("позвоните мне")
+    run(handlers.process_phone_text(bad, state))
+    assert "Не похоже на номер" in last_text(bad)
+    run(handlers.process_phone_text(make_message("Пропустить"), state))
+    assert run(state.get_state()) == handlers.ApplicationForm.people.state
