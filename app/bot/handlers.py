@@ -60,6 +60,7 @@ _user_locks: dict[int, asyncio.Lock] = defaultdict(asyncio.Lock)
 PEOPLE_PREFIX = "people:"
 CHILDREN_PREFIX = "children:"
 ROOMS_PREFIX = "rooms:"
+ROOM_TYPE_PREFIX = "rtype:"
 SKIP_PHONE_TEXT = "Пропустить"
 
 
@@ -69,6 +70,7 @@ class ApplicationForm(StatesGroup):
     people = State()
     children = State()
     rooms = State()
+    room_type = State()
     custom = State()
     comment = State()
     confirm = State()
@@ -236,7 +238,8 @@ async def _show_summary(message: Message, state: FSMContext, username: str | Non
     await state.set_state(ApplicationForm.confirm)
     await message.answer(
         texts.summary(lookup.tour, data["name"], data.get("comment", ""), username, data.get("phone", ""),
-                      data.get("people"), data.get("children"), data.get("rooms"), data.get("answers")),
+                      data.get("people"), data.get("children"), data.get("rooms"), data.get("answers"),
+                      data.get("room_type", "")),
         reply_markup=confirm_keyboard(),
     )
 
@@ -329,7 +332,8 @@ async def process_name(message: Message, state: FSMContext) -> None:
 
 
 # Шаги анкеты после имени; какие из них спрашивать — переключатели в админке («Настройки»).
-_STEPS = (("phone", "ask_phone"), ("people", "ask_party"), ("rooms", "ask_rooms"), ("custom", None),
+_STEPS = (("phone", "ask_phone"), ("people", "ask_party"), ("rooms", "ask_rooms"),
+          ("room_type", "ask_room_type"), ("custom", None),
           ("comment", None))
 SKIP_QUESTION = "q:skip"
 
@@ -361,6 +365,8 @@ async def _ask_next(message: Message, state: FSMContext, after: str) -> None:
         elif name == "rooms":
             await message.answer(texts.ask_rooms(),
                                  reply_markup=number_keyboard(ROOMS_PREFIX, range(1, 6), ("Не знаю / решим позже", 0)))
+        elif name == "room_type":
+            await message.answer(texts.ask_room_type(), reply_markup=room_type_keyboard())
         else:
             await message.answer(texts.ask_comment(), reply_markup=comment_keyboard())
         return
@@ -432,6 +438,7 @@ async def _finish_fill(message: Message, state: FSMContext) -> None:
             if data.get("people"):
                 application.children = data.get("children")
             application.rooms = data.get("rooms") or application.rooms
+            application.room_type = data.get("room_type") or application.room_type
     await message.answer("✅ Спасибо! Заявка дополнена, организатор увидит изменения.",
                          reply_markup=ReplyKeyboardRemove())
 
@@ -504,6 +511,24 @@ async def choose_rooms(callback: CallbackQuery, state: FSMContext) -> None:
     await _ask_next(callback.message, state, after="rooms")
 
 
+def room_type_keyboard() -> InlineKeyboardMarkup:
+    rows = [[InlineKeyboardButton(text=label, callback_data=f"{ROOM_TYPE_PREFIX}{i}")]
+            for i, label in enumerate(texts.ROOM_TYPES)]
+    rows.append([InlineKeyboardButton(text="Не знаю / решим позже", callback_data=f"{ROOM_TYPE_PREFIX}-")])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+@router.callback_query(ApplicationForm.room_type, F.data.startswith(ROOM_TYPE_PREFIX))
+async def choose_room_type(callback: CallbackQuery, state: FSMContext) -> None:
+    await callback.answer()
+    raw = callback.data.removeprefix(ROOM_TYPE_PREFIX)
+    if raw != "-" and not (raw.isdigit() and int(raw) < len(texts.ROOM_TYPES)):
+        return
+    await _drop_buttons(callback.message)
+    await state.update_data(room_type="" if raw == "-" else texts.ROOM_TYPES[int(raw)])
+    await _ask_next(callback.message, state, after="room_type")
+
+
 @router.message(ApplicationForm.comment, F.text)
 async def process_comment(message: Message, state: FSMContext, settings: Settings) -> None:
     try:
@@ -556,6 +581,7 @@ async def confirm_application(callback: CallbackQuery, state: FSMContext, bot: B
                 people=data.get("people"),
                 children=data.get("children"),
                 rooms=data.get("rooms"),
+                room_type=data.get("room_type", ""),
             )
             application.answers = [a for a in data.get("answers", []) if a.get("a")] or None
         await state.clear()
@@ -659,7 +685,8 @@ async def non_text_in_form(message: Message) -> None:
     await message.answer(texts.TEXT_EXPECTED)
 
 
-@router.message(StateFilter(ApplicationForm.people, ApplicationForm.children, ApplicationForm.rooms, ApplicationForm.confirm))
+@router.message(StateFilter(ApplicationForm.people, ApplicationForm.children, ApplicationForm.rooms,
+                            ApplicationForm.room_type, ApplicationForm.confirm))
 async def text_on_confirm(message: Message) -> None:
     await message.answer(texts.USE_BUTTONS)
 

@@ -97,7 +97,15 @@ def ask_rooms() -> str:
     return "Сколько номеров (комнат) вам нужно?"
 
 
-def party_line(people: int | None, children: int | None, rooms: int | None) -> str:
+ROOM_TYPES = ("Двухместный", "Одноместный", "Трёхместный (с детьми)")
+
+
+def ask_room_type() -> str:
+    return ("Какой номер нужен?\n"
+            "<i>Трёхместный — только для 2 взрослых с ребёнком или взрослого с 2 детьми.</i>")
+
+
+def party_line(people: int | None, children: int | None, rooms: int | None, room_type: str = "") -> str:
     """«3 чел., из них детей: 1 · номеров: 2» — пустая строка, если ничего не указано."""
     parts = []
     if people:
@@ -107,6 +115,8 @@ def party_line(people: int | None, children: int | None, rooms: int | None) -> s
         parts.append(party)
     if rooms:
         parts.append(f"номеров: {rooms}")
+    if room_type:
+        parts.append(room_type.lower())
     return " · ".join(parts)
 
 
@@ -119,7 +129,7 @@ def ask_comment() -> str:
 
 def summary(tour: Tour, name: str, comment: str, username: str | None, phone: str = "",
             people: int | None = None, children: int | None = None, rooms: int | None = None,
-            answers: list | None = None) -> str:
+            answers: list | None = None, room_type: str = "") -> str:
     lines = [
         "<b>Проверьте заявку</b>",
         "",
@@ -129,7 +139,7 @@ def summary(tour: Tour, name: str, comment: str, username: str | None, phone: st
     ]
     if phone:
         lines.append(f"📞 <b>Телефон:</b> {escape(phone)}")
-    party = party_line(people, children, rooms)
+    party = party_line(people, children, rooms, room_type)
     if party:
         lines.append(f"👥 <b>Состав:</b> {escape(party)}")
     for item in answers or []:
@@ -174,7 +184,7 @@ def admin_notification(application: Application, tour: Tour) -> str:
         f"📅 {escape(tour_dates(tour))}",
         f"👤 {escape(application.name)}",
         f"📞 {escape(application.phone) if application.phone else '—'}",
-        f"👥 {escape(party_line(application.people, application.children, application.rooms)) or '—'}",
+        f"👥 {escape(party_line(application.people, application.children, application.rooms, application.room_type)) or '—'}",
         f"✈️ {username}",
         *[f"❔ {escape(item['q'])} — {escape(item['a'])}" for item in (application.answers or [])],
         f"💬 {escape(application.comment) if application.comment else '—'}",

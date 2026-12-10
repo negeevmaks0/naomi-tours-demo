@@ -312,7 +312,8 @@ async def _create_missing_topics(bot: Bot, chat_id: int) -> None:
 
 SETTINGS_FORMS = {
     "contacts": ["organizer_name", "organizer_phone", "organizer_email", "organizer_telegram", "organizer_about"],
-    "form": ["ask_phone", "ask_party", "ask_rooms"],
+    "form": ["ask_phone", "ask_party", "ask_rooms", "ask_room_type"],
+    "payment": ["payment_info"],
     "notify": ["notify_applications"],
     "group": ["auto_group_publish"],
 }
@@ -343,7 +344,7 @@ async def save_settings(section: str, request: Request, settings: Settings = Dep
         site_options.save(session, {k: str(v) for k, v in form.items()}, keys)
     if section == "contacts":
         publisher.publish_in_background(settings)  # контакты видны на сайте
-    return _redirect(settings, "/settings", "settings_saved" if section == "contacts" else None)
+    return _redirect(settings, "/settings", "settings_saved" if section in ("contacts", "payment") else None)
 
 
 @router.post("/settings-questions")
@@ -463,12 +464,21 @@ def save_person(key: str, name: str = Form(""), phone: str = Form(""), email: st
     return _redirect(settings, f"/people/{key}", "settings_saved")
 
 
+PAYMENT_STATES = {"none": (False, False), "deposit": (True, False), "full": (True, True)}
+
+
 @router.post("/applications/{application_id}/paid")
-def toggle_paid(application_id: int, back: str = Form(""), settings: Settings = Depends(require_admin)):
+def set_payment(application_id: int, back: str = Form(""), payment: str = Form(""),
+                settings: Settings = Depends(require_admin)):
+    """payment: none / deposit / full. Без значения — переключает «оплачено полностью»."""
     with session_scope() as session:
         application = session.get(Application, application_id)
         if application is not None and application.status == STATUS_APPROVED:  # отклонённую нельзя оплатить
-            application.paid = not application.paid
+            if payment in PAYMENT_STATES:
+                application.deposit_paid, application.paid = PAYMENT_STATES[payment]
+            else:
+                application.paid = not application.paid
+                application.deposit_paid = application.deposit_paid or application.paid
     return _redirect(settings, back if back.startswith("/people/") else f"/applications/{application_id}")
 
 
@@ -620,15 +630,18 @@ def tours_page(request: Request, settings: Settings = Depends(require_admin)):
     with session_scope() as session:
         tours = list(session.scalars(select(Tour).order_by(Tour.start_date)))
         counts: dict[int, dict] = {}
-        for tour_id, status, paid, people in session.execute(
-                select(Application.tour_id, Application.status, Application.paid, Application.people)):
-            c = counts.setdefault(tour_id, {"total": 0, "new": 0, "approved": 0, "paid": 0, "people": 0})
+        for tour_id, status, paid, deposit, people in session.execute(
+                select(Application.tour_id, Application.status, Application.paid, Application.deposit_paid,
+                       Application.people)):
+            c = counts.setdefault(tour_id, {"total": 0, "new": 0, "approved": 0, "paid": 0, "deposit": 0,
+                                            "people": 0})
             c["total"] += 1
             c["new"] += status == STATUS_NEW
             if status == STATUS_APPROVED:
                 c["approved"] += 1
                 c["people"] += people or 1
             c["paid"] += bool(paid)
+            c["deposit"] += bool(deposit) and not paid
     upcoming = [t for t in tours if t.is_public(today)]
     running = [t for t in tours if not t.is_public(today) and not t.is_finished(today)]
     finished = [t for t in reversed(tours) if t.is_finished(today)]

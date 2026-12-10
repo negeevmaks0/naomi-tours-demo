@@ -27,12 +27,19 @@
   <div class="form-foot"><button class="admin-btn small" type="submit" data-save>Сохранить</button></div>
 </form>
 
+<form class="panel" method="post" action="{{ base }}/admin/settings/payment" data-dirty>
+  <h2>Оплата</h2>
+  <p class="panel-hint">Бот пришлёт этот текст вместе с приглашением после одобрения заявки. Пусто — не присылает. Сама оплата проходит вне сайта и бота; отмечайте её в заявке.</p>
+  <textarea class="admin-input autogrow" name="payment_info" rows="4" placeholder="Например: когда и как внести предоплату">{{ values['payment_info'] }}</textarea>
+  <div class="form-foot"><button class="admin-btn small" type="submit" data-save>Сохранить</button></div>
+</form>
+
 <section class="panel">
   <h2>Анкета в боте</h2>
   <p class="panel-hint">Что бот спрашивает после имени. Выключенный вопрос бот пропустит. Свои вопросы задаются в конце; на них отвечают текстом или нажимают «Пропустить».</p>
-  {% for section, key in [('form', 'ask_phone'), ('form', 'ask_party'), ('form', 'ask_rooms')] %}
+  {% for section, key in [('form', 'ask_phone'), ('form', 'ask_party'), ('form', 'ask_rooms'), ('form', 'ask_room_type')] %}
   <form class="switch-line" method="post" action="{{ base }}/admin/settings/form">
-    {% for other in ['ask_phone', 'ask_party', 'ask_rooms'] if other != key and values[other] == '1' %}<input type="hidden" name="{{ other }}" value="1">{% endfor %}
+    {% for other in ['ask_phone', 'ask_party', 'ask_rooms', 'ask_room_type'] if other != key and values[other] == '1' %}<input type="hidden" name="{{ other }}" value="1">{% endfor %}
     <input type="checkbox" name="{{ key }}" value="1" class="switch" id="opt-{{ key }}"{% if values[key] == '1' %} checked{% endif %} onchange="this.form.submit()">
     <label for="opt-{{ key }}">{{ labels[key] }}</label>
   </form>

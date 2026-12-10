@@ -9,7 +9,7 @@
 {% macro tour_table(tours, show_toggle=True) %}
 <div class="panel flush">
   <table class="tbl stack">
-    <thead><tr><th>Тур</th><th>Даты</th><th>Цена</th><th>Заявок</th><th>Едут</th><th>Оплатили</th><th>Группа</th>{% if show_toggle %}<th>На сайте</th>{% endif %}<th></th></tr></thead>
+    <thead><tr><th>Тур</th><th>Даты</th><th>Цена</th><th>Заявок</th><th>Едут</th><th>Оплата</th><th>Группа</th>{% if show_toggle %}<th>На сайте</th>{% endif %}<th></th></tr></thead>
     <tbody>
     {% for tour in tours %}
     {% set c = counts.get(tour.id, {}) %}
@@ -19,7 +19,7 @@
       <td class="wrap" data-label="Цена">{{ tour.price_label }}</td>
       <td data-label="Заявок">{% if c.total %}<a href="{{ base }}/admin/applications?tour={{ tour.id }}">{{ c.total }}</a>{% if c.new %} <span class="st st-new small-st">+{{ c.new }}</span>{% endif %}{% else %}0{% endif %}</td>
       <td data-label="Едут">{{ c.people or 0 }}</td>
-      <td data-label="Оплатили">{{ c.paid or 0 }}</td>
+      <td data-label="Оплата">{{ c.paid or 0 }}{% if c.deposit %} <span class="muted">+ {{ c.deposit }} пред.</span>{% endif %}</td>
       <td data-label="Группа">{% if tour.forum_topic_id %}<span class="st st-ok small-st">есть тема</span>{% else %}<span class="muted">—</span>{% endif %}</td>
       {% if show_toggle %}
       <td data-label="На сайте"><form method="post" action="{{ base }}/admin/tours/{{ tour.id }}/listed">

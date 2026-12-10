@@ -42,7 +42,7 @@
     <div class="panel-head"><h2>Ждут оплаты</h2><a href="{{ base }}/admin/people">Люди →</a></div>
     <table class="tbl">
       {% for app, tour in unpaid %}
-      <tr><td><a href="{{ base }}/admin/applications/{{ app.id }}">{{ app.name }}</a></td><td class="wrap">{{ tour.title }}</td><td class="muted">{{ tour.start_date.strftime('%d.%m') }}</td></tr>
+      <tr><td><a href="{{ base }}/admin/applications/{{ app.id }}">{{ app.name }}</a></td><td class="wrap">{{ tour.title }}</td><td>{% if app.deposit_paid %}<span class="st st-wait small-st">предоплата</span>{% endif %}</td><td class="muted">{{ tour.start_date.strftime('%d.%m') }}</td></tr>
       {% else %}<tr><td class="muted">Все одобренные оплатили</td></tr>{% endfor %}
     </table>
   </section>

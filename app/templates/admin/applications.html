@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}
 {% block title %}Заявки{% endblock %}
+{% from "admin/_payment.html" import payment_label %}
 {% block content %}
 {% if not group %}<p class="admin-notice error">Группа участников не подключена — одобрять заявки пока нельзя. <a href="{{ base }}/admin/settings">Настройки</a></p>{% endif %}
 {% if tour_filter %}<p class="filter-line">Тур: <b>{{ tour_filter.title }}</b> <a href="{{ base }}/admin/applications">✕ все туры</a></p>{% endif %}
@@ -18,7 +19,7 @@
     {% if started %}<p class="admin-error">{% if tour.is_finished(today) %}Тур уже завершился.{% else %}Тур уже начался.{% endif %}</p>{% endif %}
     <ul class="app-facts">
       {% if app.phone %}<li>📞 {{ app.phone }}</li>{% endif %}
-      {% if app.people %}<li>👥 {{ app.people }} чел.{% if app.children %}, детей {{ app.children }}{% endif %}{% if app.rooms %} · {{ app.rooms }} ном.{% endif %}</li>{% endif %}
+      {% if app.people %}<li>👥 {{ app.people }} чел.{% if app.children %}, детей {{ app.children }}{% endif %}{% if app.rooms %} · {{ app.rooms }} ном.{% endif %}{% if app.room_type %} · {{ app.room_type|lower }}{% endif %}</li>{% endif %}
       {% if app.telegram_username %}<li>✈️ @{{ app.telegram_username }}</li>{% endif %}
     </ul>
     {% if app.comment %}<p class="app-comment">«{{ app.comment }}»</p>{% endif %}
@@ -51,7 +52,7 @@
       <td data-label="Состав">{% if app.people %}{{ app.people }} чел.{% endif %}</td>
       <td>{% if app.status == "approved" %}<span class="st {{ 'st-ok' if app.joined_at else 'st-wait' }}">{{ 'В группе' if app.joined_at else 'Одобрена, ещё не вступил(а)' }}</span>{% else %}<span class="st st-off">Отклонена</span>{% endif %}
         {% if app.invite_error %}<br><span class="admin-error-inline">{{ app.invite_error }}</span>{% endif %}</td>
-      <td data-label="Оплата">{% if app.status == "approved" %}{{ 'оплачено' if app.paid else '—' }}{% endif %}</td>
+      <td data-label="Оплата">{% if app.status == "approved" %}{{ payment_label(app) }}{% endif %}</td>
       <td>{% if app.status == "approved" and not app.joined_at %}
         <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/resend"><button class="admin-btn small" type="submit">Отправить приглашение ещё раз</button></form>{% endif %}</td>
     </tr>

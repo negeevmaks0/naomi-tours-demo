@@ -789,3 +789,28 @@ def test_message_person_via_bot(admin_client, fake_bot):
     admin_client.post(f"/admin/applications/{app_id}/message", data={"text": "Есть одноместный номер"})
     sent = [c for c in fake_bot.calls if c[0] == "message"]
     assert sent and sent[-1][1] == 555 and "Есть одноместный номер" in sent[-1][2]
+
+
+def test_payment_states_and_payment_text_in_invite(admin_client, fake_bot):
+    login(admin_client)
+    app_id = add_application(status="approved")
+    admin_client.post(f"/admin/applications/{app_id}/paid", data={"payment": "deposit"})
+    with session_scope() as session:
+        stored = session.get(Application, app_id)
+        assert stored.payment == "deposit" and stored.paid is False
+    admin_client.post(f"/admin/applications/{app_id}/paid", data={"payment": "full"})
+    with session_scope() as session:
+        assert session.get(Application, app_id).payment == "full"
+    admin_client.post(f"/admin/applications/{app_id}/paid", data={"payment": "none"})
+    with session_scope() as session:
+        assert session.get(Application, app_id).payment == "none"
+
+    from app.services import telegram_group
+    admin_client.post("/admin/settings/payment", data={"payment_info": "Предоплату обсудим лично"})
+    with session_scope() as session:
+        tour = session.scalar(select(Tour).where(Tour.tour_code == "georgia_2027_03"))
+        text = telegram_group.invite_text(tour)
+    assert "Оплата" in text and "Предоплату обсудим лично" in text
+    admin_client.post("/admin/settings/payment", data={"payment_info": ""})
+    with session_scope() as session:
+        assert "Оплата" not in telegram_group.invite_text(session.scalar(select(Tour)))

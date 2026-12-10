@@ -18,14 +18,17 @@ FIELDS: dict[str, tuple[str, str]] = {
     "organizer_email": ("E-mail", ""),
     "organizer_telegram": ("Telegram (без @)", ""),
     "organizer_about": ("Об организаторе (для страницы «О нас»)", ""),
+    "payment_info": ("Текст об оплате", ""),
     "ask_phone": ("Спрашивать телефон", "1"),
     "ask_party": ("Спрашивать, сколько человек и детей", "1"),
     "ask_rooms": ("Спрашивать, сколько номеров", "1"),
+    "ask_room_type": ("Спрашивать тип номера", "1"),
     "notify_applications": ("Присылать уведомления о новых заявках", "1"),
     "auto_group_publish": ("Новые туры сами появляются в группе (тема и анонс)", "1"),
 }
 TOGGLES = {key for key in FIELDS if key.startswith(("ask_", "notify_", "auto_"))}
-MAX_LEN = {"organizer_about": 1500}
+MAX_LEN = {"organizer_about": 1500, "payment_info": 1500}
+MULTILINE = {"organizer_about", "payment_info"}
 
 
 QUESTIONS_KEY = "custom_questions"
@@ -68,6 +71,12 @@ def get_all(session: Session) -> dict[str, str]:
     return {key: get(session, key) for key in FIELDS}
 
 
+def value(key: str) -> str:
+    """Значение настройки без своей сессии БД."""
+    with session_scope() as session:
+        return get(session, key)
+
+
 def enabled(key: str) -> bool:
     with session_scope() as session:
         return get(session, key) == "1"
@@ -81,7 +90,7 @@ def save(session: Session, form: dict[str, str], keys: list[str]) -> None:
         if key in TOGGLES:
             value = "1" if form.get(key) in ("1", "on") else "0"
         else:
-            value = " ".join((form.get(key) or "").split()) if key != "organizer_about" else (form.get(key) or "").strip()
+            value = " ".join((form.get(key) or "").split()) if key not in MULTILINE else (form.get(key) or "").strip()
             value = value[:MAX_LEN.get(key, 200)]
             if key == "organizer_telegram":
                 value = value.lstrip("@").removeprefix("https://t.me/")

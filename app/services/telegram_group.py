@@ -106,14 +106,20 @@ async def announce_tour(bot: Bot, chat_id: int, tour: Tour, settings: Settings) 
     return message.message_id
 
 
-def invite_text(tour: Tour) -> str:
+def invite_text(tour: Tour, payment_info: str | None = None) -> str:
+    """Приглашение после одобрения; текст об оплате — из «Настроек», если организатор его задал."""
+    from app.services import site_options
     dates = format_date_range(tour.start_date, tour.end_date)
-    return (
+    payment_info = site_options.value("payment_info") if payment_info is None else payment_info
+    text = (
         f"🎉 <b>Ваша заявка одобрена</b>\n\n"
         f"🧳 {escape(tour.title)}\n📅 {escape(dates)}\n\n"
         "Вступайте в группу участников: там общение и новости по поездке. "
         "Ссылка личная — после нажатия бот впустит вас автоматически."
     )
+    if payment_info:
+        text += f"\n\n💳 <b>Оплата</b>\n{escape(payment_info)}"
+    return text
 
 
 async def create_invite_link(bot: Bot, chat_id: int, application: Application) -> str:

@@ -1,5 +1,6 @@
 {% extends "admin/base.html" %}
 {% block title %}Заявка №{{ app.id }}{% endblock %}
+{% from "admin/_payment.html" import payment_control %}
 {% block content %}
 <a class="back-link" href="{{ base }}/admin/applications">← Заявки</a>
 <div class="admin-head-row">
@@ -18,6 +19,7 @@
       <dt>Telegram</dt><dd>{% if app.telegram_username %}<a href="https://t.me/{{ app.telegram_username }}" target="_blank" rel="noopener">@{{ app.telegram_username }}</a>{% elif app.telegram_user_id %}без @username — можно написать через бота{% else %}—{% endif %}</dd>
       <dt>Едут</dt><dd>{% if app.people %}{{ app.people }} чел.{% if app.children %}, из них детей: {{ app.children }}{% endif %}{% else %}—{% endif %}</dd>
       <dt>Номеров</dt><dd>{{ app.rooms or '—' }}</dd>
+      <dt>Тип номера</dt><dd>{{ app.room_type or '—' }}</dd>
       {% for item in app.answers or [] %}<dt>{{ item.q }}</dt><dd>{{ item.a }}</dd>{% endfor %}
       <dt>Комментарий</dt><dd class="pre">{{ app.comment or '—' }}</dd>
     </dl>
@@ -66,11 +68,7 @@
 
 <section class="panel">
   <div class="panel-head"><h2>Для организатора</h2>
-    {% if app.status == "approved" %}<form method="post" action="{{ base }}/admin/applications/{{ app.id }}/paid">
-      <label class="switch-row compact"><span>{{ 'Оплачено' if app.paid else 'Не оплачено' }}</span>
-        <input type="checkbox" class="switch"{% if app.paid %} checked{% endif %} onchange="this.form.submit()"></label>
-      <noscript><button class="admin-btn small" type="submit">Изменить</button></noscript>
-    </form>{% endif %}
+    {% if app.status == "approved" %}{{ payment_control(app) }}{% endif %}
   </div>
   <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/note" data-dirty>
     <textarea class="admin-input note-input autogrow" name="admin_note" rows="3" placeholder="Заметка — видна только в админке">{{ app.admin_note }}</textarea>

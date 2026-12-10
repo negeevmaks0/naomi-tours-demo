@@ -34,6 +34,14 @@ class Application(Base):
     people: Mapped[int | None] = mapped_column(Integer, nullable=True)
     children: Mapped[int | None] = mapped_column(Integer, nullable=True)
     rooms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    room_type: Mapped[str] = mapped_column(String(40), default="", server_default="")
+    # Оплата отмечается организатором вручную: предоплата внесена / оплачено полностью (paid).
+    deposit_paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+
+    @property
+    def payment(self) -> str:
+        """none / deposit / full."""
+        return "full" if self.paid else ("deposit" if self.deposit_paid else "none")
     # Пометки организатора: оплачено ли и заметка (видны только в админке).
     paid: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     admin_note: Mapped[str] = mapped_column(Text, default="", server_default="")

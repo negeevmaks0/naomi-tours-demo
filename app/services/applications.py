@@ -62,6 +62,7 @@ def create_application(
     people: int | None = None,
     children: int | None = None,
     rooms: int | None = None,
+    room_type: str = "",
 ) -> Application:
     application = Application(
         tour_id=tour.id,
@@ -73,6 +74,7 @@ def create_application(
         people=people,
         children=children,
         rooms=rooms,
+        room_type=room_type or "",
     )
     session.add(application)
     session.flush()

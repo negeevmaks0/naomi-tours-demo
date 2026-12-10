@@ -264,17 +264,19 @@ def test_custom_questions_are_asked_and_saved(db, settings):
     run(handlers.process_phone_text(make_message("Пропустить"), state))
     run(handlers.choose_people(make_callback(f"{handlers.PEOPLE_PREFIX}2"), state))
     run(handlers.choose_children(make_callback(f"{handlers.CHILDREN_PREFIX}0"), state))
-    rooms = make_callback(f"{handlers.ROOMS_PREFIX}1")
-    run(handlers.choose_rooms(rooms, state))
-    assert "Нужен трансфер?" in last_text(rooms.message)
+    run(handlers.choose_rooms(make_callback(f"{handlers.ROOMS_PREFIX}1"), state))
+    room_type = make_callback(f"{handlers.ROOM_TYPE_PREFIX}1")
+    run(handlers.choose_room_type(room_type, state))
+    assert "Нужен трансфер?" in last_text(room_type.message)
     run(handlers.process_custom_answer(make_message("Да, из Франкфурта"), state))
     assert run(state.get_state()) == handlers.ApplicationForm.comment.state
     skip = make_callback(handlers.SKIP_COMMENT)
     run(handlers.skip_comment(skip, state, settings))
-    assert "Да, из Франкфурта" in last_text(skip.message)
+    assert "Да, из Франкфурта" in last_text(skip.message) and "одноместный" in last_text(skip.message)
     run(handlers.confirm_application(make_callback(handlers.CONFIRM), state, SimpleNamespace(send_message=AsyncMock()), settings))
     application = db.scalar(select(Application).order_by(Application.id.desc()))
     assert application.answers == [{"q": "Нужен трансфер?", "a": "Да, из Франкфурта"}]
+    assert application.room_type == "Одноместный"
 
 
 def test_free_text_from_applicant_is_forwarded_to_organizer(db, settings):

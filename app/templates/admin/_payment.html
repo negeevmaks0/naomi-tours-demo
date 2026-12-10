@@ -1,0 +1,12 @@
+{# Статус оплаты заявки: нет / предоплата / полностью. Только для одобренных заявок. #}
+{% macro payment_control(app, back="") %}
+<form class="pay-seg" method="post" action="{{ base }}/admin/applications/{{ app.id }}/paid">
+  {% if back %}<input type="hidden" name="back" value="{{ back }}">{% endif %}
+  {% for value, label in [("none", "Не оплачено"), ("deposit", "Предоплата"), ("full", "Полностью")] %}
+  <button type="submit" name="payment" value="{{ value }}" class="{{ 'on ' ~ value if app.payment == value }}">{{ label }}</button>
+  {% endfor %}
+</form>
+{% endmacro %}
+{% macro payment_label(app) -%}
+{{ {"none": "—", "deposit": "предоплата", "full": "оплачено"}[app.payment] }}
+{%- endmacro %}
