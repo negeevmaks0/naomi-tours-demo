@@ -32,7 +32,7 @@ from app.config import STATIC_DIR, Settings
 from app.database import session_scope
 from app.models import Application, Tour
 from app.models.application import STATUS_APPROVED
-from app.services import app_settings, telegram_group
+from app.services import admin_contacts, app_settings, telegram_group
 from app.services import tours as tour_service
 from app.services.applications import (
     ApplicationValidationError,
@@ -141,17 +141,55 @@ async def _drop_buttons(message: Message) -> None:
         logger.debug("Could not remove buttons: %s", exc.__class__.__name__)
 
 
+def notification_targets(settings: Settings) -> tuple[list[int], str]:
+    """Кому сообщать о заявке: ADMIN_CHAT_ID из .env и администраторы, привязанные в «Настройках»."""
+    with session_scope() as session:
+        targets = [item["id"] for item in admin_contacts.recipients(session)]
+        url = admin_contacts.admin_url(session)
+    if settings.admin_chat_id is not None and settings.admin_chat_id not in targets:
+        targets.insert(0, settings.admin_chat_id)
+    return targets, url
+
+
 async def notify_admin(bot: Bot, settings: Settings, application: Application, tour: Tour) -> bool:
-    """Отправляет уведомление в ADMIN_CHAT_ID, только если он явно задан."""
-    if settings.admin_chat_id is None:
+    """Сообщает администраторам о новой заявке. True — хотя бы одно уведомление доставлено."""
+    targets, admin_url = notification_targets(settings)
+    markup = None
+    if admin_url:
+        markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+            text="Открыть заявку", url=f"{admin_url}/applications/{application.id}")]])
+    delivered = False
+    for chat_id in targets:
+        try:
+            await bot.send_message(chat_id, texts.admin_notification(application, tour), reply_markup=markup)
+            delivered = True
+        except TelegramAPIError as exc:
+            logger.warning("Admin notification for application %s failed: %s",
+                           application.id, exc.__class__.__name__)
+    return delivered
+
+
+# ---------- привязка администратора для уведомлений ----------
+
+def _link_admin(code: str, user: User | None) -> bool:
+    if user is None:
         return False
-    try:
-        await bot.send_message(settings.admin_chat_id, texts.admin_notification(application, tour))
-    except TelegramAPIError as exc:
-        logger.warning("Admin notification for application %s failed: %s",
-                       application.id, exc.__class__.__name__)
-        return False
-    return True
+    with session_scope() as session:
+        return admin_contacts.link(session, code, user.id, user.full_name or "Администратор", user.username)
+
+
+@router.message(CommandStart(deep_link=True, magic=F.args.startswith(admin_contacts.DEEP_LINK_PREFIX)))
+async def start_admin_link(message: Message, command: CommandObject, state: FSMContext) -> None:
+    await state.clear()
+    code = command.args.removeprefix(admin_contacts.DEEP_LINK_PREFIX)
+    await message.answer(texts.ADMIN_LINKED if _link_admin(code, message.from_user) else texts.ADMIN_LINK_FAILED)
+
+
+@router.message(Command("admin"))
+async def admin_command(message: Message, command: CommandObject, state: FSMContext) -> None:
+    await state.clear()
+    await message.answer(texts.ADMIN_LINKED if _link_admin(command.args or "", message.from_user)
+                         else texts.ADMIN_LINK_FAILED)
 
 
 async def _show_summary(message: Message, state: FSMContext, username: str | None,

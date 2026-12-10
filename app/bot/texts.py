@@ -129,7 +129,7 @@ def already_applied(application: Application, tour: Tour) -> str:
 def admin_notification(application: Application, tour: Tour) -> str:
     username = f"@{escape(application.telegram_username)}" if application.telegram_username else "—"
     return "\n".join([
-        f"🆕 <b>Демо-заявка №{application.id}</b>",
+        f"🆕 <b>Новая заявка №{application.id}</b>",
         f"🧳 {escape(tour.title)} [{escape(tour.tour_code)}]",
         f"📅 {escape(tour_dates(tour))}",
         f"👤 {escape(application.name)}",
@@ -138,6 +138,10 @@ def admin_notification(application: Application, tour: Tour) -> str:
     ])
 
 
+ADMIN_LINKED = ("✅ Готово: теперь о каждой новой заявке я буду писать вам сюда. "
+                "Отключить уведомления можно в админке, раздел «Настройки».")
+ADMIN_LINK_FAILED = ("Код не подошёл: он одноразовый и мог устареть. "
+                     "Откройте админку → «Настройки» и нажмите кнопку подключения ещё раз.")
 CANCELLED = "Заявка отменена. Чтобы начать заново, откройте тур на сайте и нажмите «Оставить заявку»."
 NOTHING_TO_CANCEL = "Сейчас нет незавершённой заявки."
 TEXT_EXPECTED = "Пожалуйста, отправьте текстовое сообщение."

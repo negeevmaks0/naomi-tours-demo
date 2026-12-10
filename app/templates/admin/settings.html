@@ -1,0 +1,56 @@
+{% extends "admin/base.html" %}
+{% block title %}Настройки{% endblock %}
+{% block content %}
+<h1 class="admin-h1">Настройки</h1>
+
+<section class="admin-card settings-block">
+  <h2 class="admin-h2">Уведомления о новых заявках</h2>
+  <p class="admin-hint">Бот пишет администратору в личные сообщения о каждой новой заявке — с кнопкой «Открыть заявку».</p>
+  {% if admins or env_admin_chat %}
+  <ul class="settings-list">
+    {% for admin in admins %}
+    <li>
+      <span><b>{{ admin.name }}</b>{% if admin.username %} · @{{ admin.username }}{% endif %} <span class="muted">ID {{ admin.id }}</span></span>
+      <form method="post" action="{{ base }}/admin/settings/admins/{{ admin.id }}/remove"><button class="admin-link" type="submit">Отключить</button></form>
+    </li>
+    {% endfor %}
+    {% if env_admin_chat and env_admin_chat not in admins|map(attribute='id') %}
+    <li><span>Чат из настроек сервера <span class="muted">ID {{ env_admin_chat }}</span></span></li>
+    {% endif %}
+  </ul>
+  {% else %}
+  <p class="admin-empty">Пока никто не подключён — уведомления не приходят, заявки видны только здесь.</p>
+  {% endif %}
+
+  <h3 class="settings-h3">Подключить свой Telegram</h3>
+  <ol class="settings-steps">
+    {% if bot_link %}
+    <li>Нажмите кнопку — откроется бот @{{ bot_username }}. <a class="admin-btn primary small" href="{{ bot_link }}" target="_blank" rel="noopener">Подключить уведомления</a></li>
+    <li>В боте нажмите «Запустить» (Start). Бот ответит «Готово».</li>
+    {% endif %}
+    <li>Или отправьте боту команду: <code class="settings-code">/admin {{ code }}</code></li>
+  </ol>
+  <p class="admin-hint">Код одноразовый: после подключения выдаётся новый. Если код мог попасть к посторонним —
+    <form class="inline-form" method="post" action="{{ base }}/admin/settings/code"><button class="admin-link" type="submit">выдать новый</button></form>.</p>
+</section>
+
+<section class="admin-card settings-block">
+  <h2 class="admin-h2">Группа участников</h2>
+  <p class="admin-hint">Сюда бот впускает людей с одобренной заявкой. У каждого тура — своя тема и анонс.</p>
+  {% include "admin/_group.html" %}
+</section>
+
+<section class="admin-card settings-block">
+  <h2 class="admin-h2">Сайт и бот</h2>
+  <ul class="settings-list">
+    <li><span>Сайт</span><a href="{{ site_url }}" target="_blank" rel="noopener">{{ site_url }}</a></li>
+    {% if bot_username %}<li><span>Бот</span><a href="https://t.me/{{ bot_username }}" target="_blank" rel="noopener">@{{ bot_username }}</a></li>{% endif %}
+  </ul>
+  {% if jobs %}
+  <h3 class="settings-h3">Состояние</h3>
+  <ul class="admin-jobs">
+    {% for job in jobs %}<li class="{{ 'ok' if job.ok else 'problem' }}"><span>{{ job.name }}</span> — {{ job.text }}</li>{% endfor %}
+  </ul>
+  {% endif %}
+</section>
+{% endblock %}

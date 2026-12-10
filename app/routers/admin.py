@@ -24,7 +24,7 @@ from app.database import session_scope
 from app.models import Application, Tour
 from app.models.application import STATUS_APPROVED, STATUS_NEW, STATUS_REJECTED
 from app.routers.pages import get_app_settings, templates
-from app.services import app_settings, group_sync, health, publisher, telegram_group, tour_admin
+from app.services import admin_contacts, app_settings, group_sync, health, publisher, telegram_group, tour_admin
 from app.services import tours as tour_service
 
 logger = logging.getLogger(__name__)
@@ -52,6 +52,8 @@ NOTICES = {
     "group_connected_no_bot": ("error", "Группа подключена, но темы не созданы: бот не настроен (нет BOT_TOKEN)."),
     "group_not_forum": ("error", "В группе не включены «Темы». Включите их в настройках группы и добавьте бота заново."),
     "group_disconnected": ("ok", "Группа отключена."),
+    "admin_removed": ("ok", "Уведомления для этого администратора отключены."),
+    "code_regenerated": ("ok", "Выдан новый код подключения. Старый больше не действует."),
     "tour_saved": ("ok", "Тур сохранён. Сайт обновится примерно через минуту."),
     "tour_saved_local": ("ok", "Тур сохранён."),
     "tour_group_failed": ("error", "Тур сохранён, но в группе не обновлён: проверьте права бота в группе."),
@@ -162,7 +164,23 @@ async def get_bot(settings: Settings = Depends(get_app_settings)) -> AsyncIterat
         await bot.session.close()
 
 
+def _public_admin_url(request: Request, settings: Settings) -> str:
+    """Адрес админки, как его видит браузер (за шлюзом и ngrok) — для кнопки в уведомлениях бота."""
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host", "")
+    scheme = request.headers.get("x-forwarded-proto") or request.url.scheme
+    if not host or host == "testserver":
+        return ""
+    if not host.split(":")[0] in {"localhost", "127.0.0.1"}:
+        scheme = "https" if scheme == "http" and host.endswith((".ngrok-free.dev", ".ngrok-free.app", ".ngrok.app")) else scheme
+    return f"{scheme}://{host}{_url(settings, '')}"
+
+
 def _render(request: Request, name: str, context: dict, status_code: int = 200):
+    if context.get("active"):
+        url = _public_admin_url(request, request.app.state.settings)
+        if url:
+            with session_scope() as session:
+                admin_contacts.remember_admin_url(session, url)
     notice = NOTICES.get(request.query_params.get("done", ""))
     jobs = health.system_state(request.app.state.settings) if context.get("active") else []
     return templates.TemplateResponse(request, f"admin/{name}",
@@ -223,13 +241,13 @@ async def connect_group(settings: Settings = Depends(require_admin), bot: Bot | 
     with session_scope() as session:
         pending = app_settings.pending_group(session)
         if pending is not None and not pending.is_forum:
-            return _redirect(settings, "/applications", "group_not_forum")
+            return _redirect(settings, "/settings", "group_not_forum")
         group = app_settings.connect_pending_group(session)
     if group is not None and bot is None:
-        return _redirect(settings, "/applications", "group_connected_no_bot")
+        return _redirect(settings, "/settings", "group_connected_no_bot")
     if group is not None:
         await _create_missing_topics(bot, group.chat_id)
-    return _redirect(settings, "/applications", "group_connected")
+    return _redirect(settings, "/settings", "group_connected")
 
 
 @router.post("/group/disconnect")
@@ -238,7 +256,7 @@ def disconnect_group(settings: Settings = Depends(require_admin)):
         group = app_settings.connected_group(session)
         if group is not None:
             app_settings.forget_group(session, group.chat_id)
-    return _redirect(settings, "/applications", "group_disconnected")
+    return _redirect(settings, "/settings", "group_disconnected")
 
 
 async def _create_missing_topics(bot: Bot, chat_id: int) -> None:
@@ -255,6 +273,35 @@ async def _create_missing_topics(bot: Bot, chat_id: int) -> None:
             return
         with session_scope() as session:
             session.get(Tour, tour.id).forum_topic_id = topic_id
+
+
+# ---------- настройки ----------
+
+@router.get("/settings", response_class=HTMLResponse)
+def settings_page(request: Request, settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        code = admin_contacts.link_code(session)
+        admins = admin_contacts.recipients(session)
+    link = (f"https://t.me/{settings.bot_username}?start={admin_contacts.DEEP_LINK_PREFIX}{code}"
+            if settings.bot_username else "")
+    return _render(request, "settings.html", {
+        "active": "settings", "code": code, "bot_link": link, "admins": admins,
+        "env_admin_chat": settings.admin_chat_id, "bot_username": settings.bot_username,
+        "site_url": settings.site_base_url, **_group_context()})
+
+
+@router.post("/settings/admins/{user_id}/remove")
+def remove_admin(user_id: int, settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        admin_contacts.unlink(session, user_id)
+    return _redirect(settings, "/settings", "admin_removed")
+
+
+@router.post("/settings/code")
+def new_link_code(settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        admin_contacts.regenerate_code(session)
+    return _redirect(settings, "/settings", "code_regenerated")
 
 
 # ---------- заявки ----------

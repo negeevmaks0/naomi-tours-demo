@@ -1,7 +1,7 @@
 {% extends "admin/base.html" %}
 {% block title %}Заявки{% endblock %}
 {% block content %}
-{% include "admin/_group.html" %}
+{% if not group %}<p class="admin-notice error">Группа участников не подключена — одобрять заявки пока нельзя. <a href="{{ base }}/admin/settings">Настройки</a></p>{% endif %}
 
 <h1 class="admin-h1">Новые заявки{% if new %} ({{ new|length }}){% endif %}</h1>
 {% if new %}

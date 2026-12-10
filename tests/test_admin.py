@@ -141,10 +141,10 @@ def test_forged_cookie_rejected(admin_client):
 
 def test_group_connect_flow(admin_client, fake_bot):
     login(admin_client)
-    assert "Группа не подключена" in admin_client.get("/admin/applications").text
+    assert "Группа не подключена" in admin_client.get("/admin/settings").text
     with session_scope() as session:
         app_settings.remember_pending_group(session, GROUP_ID, "Naomi Tours — демо", True)
-    assert "Подключить" in admin_client.get("/admin/applications").text
+    assert "Подключить" in admin_client.get("/admin/settings").text
     page = admin_client.post("/admin/group/connect")
     assert "Группа подключена" in page.text
     # У каждого актуального тура появилась тема.
@@ -665,3 +665,35 @@ def test_member_already_in_group_is_marked_joined(admin_client, fake_bot):
     with session_scope() as session:
         assert session.get(Application, application_id).joined_at is not None
         assert session.get(Application, other_id).joined_at is None
+
+
+# ---------- настройки: уведомления администратору ----------
+
+def test_admin_links_telegram_by_one_time_code(admin_client, admin_settings):
+    from app.services import admin_contacts
+    login(admin_client)
+    page = admin_client.get("/admin/settings")
+    assert page.status_code == 200 and "/admin " in page.text
+    with session_scope() as session:
+        code = admin_contacts.link_code(session)
+        assert admin_contacts.link(session, "wrong", 1, "X", None) is False
+        assert admin_contacts.link(session, code, 4242, "Ирина", "irina") is True
+        assert admin_contacts.link(session, code, 5555, "Чужой", None) is False  # код одноразовый
+        assert [r["id"] for r in admin_contacts.recipients(session)] == [4242]
+    assert "Ирина" in admin_client.get("/admin/settings").text
+    admin_client.post("/admin/settings/admins/4242/remove")
+    with session_scope() as session:
+        assert admin_contacts.recipients(session) == []
+
+
+def test_new_application_notifies_linked_admins(admin_client, admin_settings, fake_bot):
+    from app.services import admin_contacts
+    with session_scope() as session:
+        admin_contacts.link(session, admin_contacts.link_code(session), 4242, "Ирина", None)
+        tour = session.scalar(select(Tour).where(Tour.tour_code == "georgia_2027_03"))
+        application = Application(tour_id=tour.id, name="Анна", comment="", telegram_user_id=1)
+        session.add(application)
+        session.flush()
+        session.expunge_all()
+    assert asyncio.run(handlers.notify_admin(fake_bot, admin_settings, application, tour)) is True
+    assert [c[1] for c in fake_bot.calls if c[0] == "message"] == [4242]

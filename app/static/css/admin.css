@@ -104,3 +104,15 @@ textarea.admin-input { resize: vertical; line-height: 1.5; }
 .admin-jobs li { border-radius: 12px; padding: 12px 16px; background: #e3f3ea; color: #1f6b48; }
 .admin-jobs li.problem { background: #fbe4dc; color: #9a3412; }
 .admin-jobs span { font-weight: 600; }
+
+/* Настройки */
+.settings-block { margin-bottom: 20px; padding: 20px; }
+.settings-block .admin-h2 { margin-top: 0; }
+.settings-h3 { font-size: 1rem; margin: 18px 0 8px; }
+.settings-list { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
+.settings-list li { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 10px 14px; background: #f6f2ec; border-radius: 10px; }
+.settings-list .muted { color: #8a7f74; font-size: .85em; }
+.settings-steps { padding-left: 22px; margin: 0; display: grid; gap: 8px; }
+.settings-code { background: #f6f2ec; padding: 3px 8px; border-radius: 6px; font-size: 1rem; user-select: all; }
+.inline-form { display: inline; }
