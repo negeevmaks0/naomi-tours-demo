@@ -334,8 +334,13 @@ _STEPS = (("phone", "ask_phone"), ("people", "ask_party"), ("rooms", "ask_rooms"
 async def _ask_next(message: Message, state: FSMContext, after: str) -> None:
     names = [name for name, _ in _STEPS]
     start = names.index(after) + 1 if after in names else 0
+    data = await state.get_data()
+    fill_steps = data.get("fill_steps")  # дополнение заявки по просьбе организатора
     for name, option in _STEPS[start:]:
-        if option and not site_options.enabled(option):
+        if fill_steps is not None:
+            if name not in fill_steps:
+                continue
+        elif option and not site_options.enabled(option):
             continue
         await state.set_state(getattr(ApplicationForm, name))
         if name == "phone":
@@ -348,6 +353,41 @@ async def _ask_next(message: Message, state: FSMContext, after: str) -> None:
         else:
             await message.answer(texts.ask_comment(), reply_markup=comment_keyboard())
         return
+    if fill_steps is not None:
+        await _finish_fill(message, state)
+
+
+@router.callback_query(F.data.startswith(telegram_group.FILL_PREFIX))
+async def fill_start(callback: CallbackQuery, state: FSMContext) -> None:
+    """Кнопка «Дополнить заявку» из сообщения бота: спрашиваем только недостающее."""
+    await callback.answer()
+    raw = callback.data.removeprefix(telegram_group.FILL_PREFIX)
+    with session_scope() as session:
+        application = session.get(Application, int(raw)) if raw.isdigit() else None
+        missing = telegram_group.missing_fields(application) if application else []
+        owner = application.telegram_user_id if application else None
+    if application is None or owner != (callback.from_user.id if callback.from_user else None) or not missing:
+        await callback.message.answer("Заявка уже дополнена — спасибо!")
+        return
+    await _drop_buttons(callback.message)
+    await state.clear()
+    await state.update_data(fill_id=application.id, fill_steps=missing)
+    await _ask_next(callback.message, state, after="name")
+
+
+async def _finish_fill(message: Message, state: FSMContext) -> None:
+    data = await state.get_data()
+    await state.clear()
+    with session_scope() as session:
+        application = session.get(Application, data["fill_id"])
+        if application is not None:
+            application.phone = data.get("phone") or application.phone
+            application.people = data.get("people") or application.people
+            if data.get("people"):
+                application.children = data.get("children")
+            application.rooms = data.get("rooms") or application.rooms
+    await message.answer("✅ Спасибо! Заявка дополнена, организатор увидит изменения.",
+                         reply_markup=ReplyKeyboardRemove())
 
 
 async def _phone_accepted(message: Message, state: FSMContext, phone: str) -> None:

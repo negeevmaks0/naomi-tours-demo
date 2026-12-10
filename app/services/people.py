@@ -29,6 +29,13 @@ class Person:
     telegram_id: int | None
     phone: str | None
     rows: list[tuple[Application, Tour]] = field(default_factory=list)
+    email: str = ""
+    city: str = ""
+    notes: str = ""
+
+    @property
+    def paid(self) -> int:
+        return sum(1 for a, _ in self.rows if a.paid)
 
     @property
     def total(self) -> int:
@@ -43,7 +50,7 @@ class Person:
         return self.rows[0]
 
 
-def summarize(rows: list[tuple[Application, Tour]]) -> list[Person]:
+def summarize(rows: list[tuple[Application, Tour]], cards: dict | None = None) -> list[Person]:
     """rows — (заявка, тур), новые первыми. Данные человека берутся из самой свежей заявки."""
     people: dict[str, Person] = {}
     for application, tour in rows:
@@ -55,4 +62,11 @@ def summarize(rows: list[tuple[Application, Tour]]) -> list[Person]:
         person.phone = person.phone or application.phone
         person.username = person.username or application.telegram_username
         person.rows.append((application, tour))
+    for key, card in (cards or {}).items():  # то, что организатор дописал сам, важнее данных заявок
+        person = people.get(key)
+        if person is None:
+            continue
+        person.name = card.name or person.name
+        person.phone = card.phone or person.phone
+        person.email, person.city, person.notes = card.email, card.city, card.notes
     return list(people.values())

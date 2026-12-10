@@ -230,3 +230,6 @@ a.tile:hover { border-color: var(--accent); }
 .admin-head-row { margin-bottom: 18px; }
 .admin-head-row .admin-h1 { margin: 0; }
 @media (min-width: 1500px) { .cols { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); } }
+.switch-row.compact { border: 0; padding: 0; gap: 10px; }
+.note-input { min-height: 0; border-width: 1px; border-radius: 10px; font-size: .95rem; }
+.form-foot { gap: 10px; }

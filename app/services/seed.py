@@ -92,6 +92,8 @@ _ADDED_COLUMNS = {
         "people": "INTEGER",
         "children": "INTEGER",
         "rooms": "INTEGER",
+        "paid": "BOOLEAN NOT NULL DEFAULT 0",
+        "admin_note": "TEXT NOT NULL DEFAULT ''",
     },
 }
 

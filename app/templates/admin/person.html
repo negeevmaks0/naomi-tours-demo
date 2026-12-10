@@ -2,36 +2,42 @@
 {% block title %}{{ person.name }}{% endblock %}
 {% block content %}
 <a class="back-link" href="{{ base }}/admin/people">← Люди</a>
-<h1 class="admin-h1">{{ person.name }}</h1>
+<div class="admin-head-row"><h1 class="admin-h1">{{ person.name }}</h1></div>
+<div class="tiles">
+  <div class="tile"><b>{{ person.total }}</b><span>Заявок</span></div>
+  <div class="tile"><b>{{ person.approved }}</b><span>Одобрено</span></div>
+  <div class="tile"><b>{{ person.paid }}</b><span>Оплачено</span></div>
+  <div class="tile"><b>{{ person.last[0].created_at.strftime('%d.%m.%Y') }}</b><span>Последняя заявка</span></div>
+</div>
 <div class="cols">
-  <section class="panel">
-    <h2>Контакты</h2>
-    <dl class="dl">
-      <dt>Телефон</dt><dd>{% if person.phone %}<a href="tel:{{ person.phone|replace(' ', '') }}">{{ person.phone }}</a>{% else %}—{% endif %}</dd>
-      <dt>Telegram</dt><dd>{% if person.username %}<a href="https://t.me/{{ person.username }}" target="_blank" rel="noopener">@{{ person.username }}</a>{% else %}—{% endif %}{% if person.telegram_id %} <span class="muted">ID {{ person.telegram_id }}</span>{% endif %}</dd>
-    </dl>
-  </section>
-  <section class="panel">
-    <h2>Итого</h2>
-    <div class="tiles tiles-2">
-      <div class="tile"><b>{{ person.total }}</b><span>Заявок</span></div>
-      <div class="tile"><b>{{ person.approved }}</b><span>Одобрено</span></div>
+  <form class="panel" method="post" action="{{ base }}/admin/people/{{ person.key }}">
+    <h2>Данные</h2>
+    <div class="field-grid">
+      <label class="field"><span>Имя</span><input class="admin-input" name="name" value="{{ person.name }}"></label>
+      <label class="field"><span>Телефон</span><input class="admin-input" name="phone" type="tel" value="{{ person.phone or '' }}"></label>
+      <label class="field"><span>E-mail</span><input class="admin-input" name="email" type="email" value="{{ person.email }}"></label>
+      <label class="field"><span>Город</span><input class="admin-input" name="city" value="{{ person.city }}"></label>
     </div>
+    <label class="field"><span>Заметки</span><textarea class="admin-input" name="notes" rows="4">{{ person.notes }}</textarea></label>
+    <div class="form-foot">
+      {% if person.username %}<a class="admin-btn small" href="https://t.me/{{ person.username }}" target="_blank" rel="noopener">Написать в Telegram</a>{% endif %}
+      <button class="admin-btn primary small" type="submit">Сохранить</button>
+    </div>
+  </form>
+  <section class="panel">
+    <h2>Поездки</h2>
+    <table class="tbl">
+      <tr><th>Тур</th><th>Состав</th><th>Статус</th><th>Оплата</th></tr>
+      {% for app, tour in person.rows %}
+      <tr>
+        <td class="wrap"><a href="{{ base }}/admin/applications/{{ app.id }}">{{ tour.title }}</a><br><span class="muted">{{ format_date_range(tour.start_date, tour.end_date) }}</span></td>
+        <td>{% if app.people %}{{ app.people }} чел.{% if app.rooms %}<br><span class="muted">{{ app.rooms }} ном.</span>{% endif %}{% else %}—{% endif %}</td>
+        <td>{% if app.status == 'approved' %}<span class="st {{ 'st-ok' if app.joined_at else 'st-wait' }}">{{ 'в группе' if app.joined_at else 'одобрена' }}</span>{% elif app.status == 'new' %}<span class="st st-new">новая</span>{% else %}<span class="st st-off">отклонена</span>{% endif %}</td>
+        <td><form method="post" action="{{ base }}/admin/applications/{{ app.id }}/paid"><input type="hidden" name="back" value="/people/{{ person.key }}">
+          <input type="checkbox" class="switch" title="Оплачено"{% if app.paid %} checked{% endif %} onchange="this.form.submit()"></form></td>
+      </tr>
+      {% endfor %}
+    </table>
   </section>
 </div>
-<section class="panel">
-  <h2>Заявки</h2>
-  <table class="tbl">
-    <tr><th>№</th><th>Тур</th><th>Даты тура</th><th>Состав</th><th>Статус</th></tr>
-    {% for app, tour in person.rows %}
-    <tr>
-      <td><a href="{{ base }}/admin/applications/{{ app.id }}">№{{ app.id }}</a></td>
-      <td class="wrap">{{ tour.title }}</td>
-      <td>{{ format_date_range(tour.start_date, tour.end_date) }}</td>
-      <td>{% if app.people %}{{ app.people }} чел.{% if app.rooms %}, {{ app.rooms }} ном.{% endif %}{% else %}—{% endif %}</td>
-      <td>{% if app.status == 'approved' %}{{ 'в группе' if app.joined_at else 'одобрена' }}{% elif app.status == 'new' %}новая{% else %}отклонена{% endif %}</td>
-    </tr>
-    {% endfor %}
-  </table>
-</section>
 {% endblock %}

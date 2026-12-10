@@ -5,7 +5,7 @@
 {% if people %}
 <div class="panel flush">
   <table class="tbl stack">
-    <thead><tr><th>Имя</th><th>Telegram</th><th>Телефон</th><th>Заявок</th><th>Одобрено</th><th>Последний тур</th></tr></thead>
+    <thead><tr><th>Имя</th><th>Telegram</th><th>Телефон</th><th>Заявок</th><th>Одобрено</th><th>Оплачено</th><th>Последний тур</th></tr></thead>
     <tbody>
     {% for p in people %}
     <tr>
@@ -14,6 +14,7 @@
       <td data-label="Телефон">{{ p.phone or '' }}</td>
       <td data-label="Заявок">{{ p.total }}</td>
       <td data-label="Одобрено">{{ p.approved }}</td>
+      <td data-label="Оплачено">{{ p.paid }}</td>
       <td class="wrap" data-label="Последний тур">{{ p.last[1].title }}</td>
     </tr>
     {% endfor %}

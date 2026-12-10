@@ -21,7 +21,7 @@ from sqlalchemy import func, select
 
 from app.config import Settings
 from app.database import session_scope
-from app.models import Application, Tour
+from app.models import Application, Customer, Tour
 from app.models.application import STATUS_APPROVED, STATUS_NEW, STATUS_REJECTED
 from app.routers.pages import get_app_settings, templates
 from app.services import admin_contacts, app_settings, group_sync, site_options, health, publisher, telegram_group, tour_admin
@@ -55,6 +55,8 @@ NOTICES = {
     "group_disconnected": ("ok", "Группа отключена."),
     "admin_removed": ("ok", "Уведомления для этого администратора отключены."),
     "settings_saved": ("ok", "Сохранено."),
+    "info_requested": ("ok", "Бот попросил человека дополнить заявку."),
+    "info_request_failed": ("error", "Бот не смог написать человеку (возможно, он заблокировал бота)."),
     "code_regenerated": ("ok", "Выдан новый код подключения. Старый больше не действует."),
     "tour_saved": ("ok", "Тур сохранён. Сайт обновится примерно через минуту."),
     "tour_saved_local": ("ok", "Тур сохранён."),
@@ -391,6 +393,7 @@ async def application_page(application_id: int, request: Request, settings: Sett
     return _render(request, "application.html", {
         "active": "applications", "app": application, "tour": tour, "others": others,
         "today": tour_service.current_date(), "person_key": people_service.key_of(application),
+        "missing": telegram_group.missing_fields(application),
         **_group_context()})
 
 
@@ -401,7 +404,9 @@ def people_page(request: Request, settings: Settings = Depends(require_admin)):
     with session_scope() as session:
         rows = session.execute(select(Application, Tour).join(Tour, Application.tour_id == Tour.id)
                                .order_by(Application.id.desc())).all()
-    return _render(request, "people.html", {"active": "people", "people": people_service.summarize(rows)})
+        cards = {c.key: c for c in session.scalars(select(Customer))}
+        people = people_service.summarize(rows, cards)
+    return _render(request, "people.html", {"active": "people", "people": people})
 
 
 @router.get("/people/{key}", response_class=HTMLResponse)
@@ -409,10 +414,65 @@ def person_page(key: str, request: Request, settings: Settings = Depends(require
     with session_scope() as session:
         rows = session.execute(select(Application, Tour).join(Tour, Application.tour_id == Tour.id)
                                .order_by(Application.id.desc())).all()
-    person = next((p for p in people_service.summarize(rows) if p.key == key), None)
+        cards = {c.key: c for c in session.scalars(select(Customer))}
+        person = next((p for p in people_service.summarize(rows, cards) if p.key == key), None)
     if person is None:
         return _redirect(settings, "/people")
     return _render(request, "person.html", {"active": "people", "person": person})
+
+
+def _clean(value: str, limit: int) -> str:
+    return " ".join((value or "").split())[:limit]
+
+
+@router.post("/people/{key}")
+def save_person(key: str, name: str = Form(""), phone: str = Form(""), email: str = Form(""),
+                city: str = Form(""), notes: str = Form(""), settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        card = session.get(Customer, key[:80]) or Customer(key=key[:80])
+        card.name, card.phone, card.email = _clean(name, 100), _clean(phone, 32), _clean(email, 120)
+        card.city, card.notes = _clean(city, 80), (notes or "").strip()[:3000]
+        session.add(card)
+    return _redirect(settings, f"/people/{key}", "settings_saved")
+
+
+@router.post("/applications/{application_id}/paid")
+def toggle_paid(application_id: int, back: str = Form(""), settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        application = session.get(Application, application_id)
+        if application is not None:
+            application.paid = not application.paid
+    return _redirect(settings, back if back.startswith("/people/") else f"/applications/{application_id}")
+
+
+@router.post("/applications/{application_id}/note")
+def save_note(application_id: int, admin_note: str = Form(""), settings: Settings = Depends(require_admin)):
+    with session_scope() as session:
+        application = session.get(Application, application_id)
+        if application is not None:
+            application.admin_note = (admin_note or "").strip()[:3000]
+    return _redirect(settings, f"/applications/{application_id}", "settings_saved")
+
+
+@router.post("/applications/{application_id}/request-info")
+async def request_info(application_id: int, settings: Settings = Depends(require_admin),
+                       bot: Bot | None = Depends(get_bot)):
+    """Бот просит человека дополнить заявку: спросит только то, чего в ней нет."""
+    if bot is None:
+        return _redirect(settings, f"/applications/{application_id}", "no_bot")
+    with session_scope() as session:
+        application = session.get(Application, application_id)
+        if application is None or not application.telegram_user_id:
+            return _redirect(settings, "/applications")
+        tour = session.get(Tour, application.tour_id)
+    if not telegram_group.missing_fields(application):
+        return _redirect(settings, f"/applications/{application_id}")
+    try:
+        await telegram_group.request_missing_info(bot, application, tour)
+    except TelegramAPIError as exc:
+        logger.warning("Info request for application %s failed: %s", application_id, exc.__class__.__name__)
+        return _redirect(settings, f"/applications/{application_id}", "info_request_failed")
+    return _redirect(settings, f"/applications/{application_id}", "info_requested")
 
 
 @router.post("/applications/{application_id}/approve")

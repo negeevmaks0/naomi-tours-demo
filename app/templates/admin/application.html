@@ -15,11 +15,16 @@
     <dl class="dl">
       <dt>Имя</dt><dd><a href="{{ base }}/admin/people/{{ person_key }}">{{ app.name }}</a></dd>
       <dt>Телефон</dt><dd>{% if app.phone %}<a href="tel:{{ app.phone|replace(' ', '') }}">{{ app.phone }}</a>{% else %}—{% endif %}</dd>
-      <dt>Telegram</dt><dd>{% if app.telegram_username %}<a href="https://t.me/{{ app.telegram_username }}" target="_blank" rel="noopener">@{{ app.telegram_username }}</a>{% else %}—{% endif %}{% if app.telegram_user_id %} <span class="muted">ID {{ app.telegram_user_id }}</span>{% endif %}</dd>
+      <dt>Telegram</dt><dd>{% if app.telegram_username %}<a href="https://t.me/{{ app.telegram_username }}" target="_blank" rel="noopener">@{{ app.telegram_username }}</a>{% else %}—{% endif %}</dd>
       <dt>Едут</dt><dd>{% if app.people %}{{ app.people }} чел.{% if app.children %}, из них детей: {{ app.children }}{% endif %}{% else %}—{% endif %}</dd>
       <dt>Номеров</dt><dd>{{ app.rooms or '—' }}</dd>
       <dt>Комментарий</dt><dd class="pre">{{ app.comment or '—' }}</dd>
     </dl>
+    {% if missing and app.telegram_user_id %}
+    <form class="actions" method="post" action="{{ base }}/admin/applications/{{ app.id }}/request-info">
+      <button class="admin-btn small" type="submit">✉️ Запросить недостающее</button>
+    </form>
+    {% endif %}
   </section>
   <section class="panel">
     <h2>Тур</h2>
@@ -46,6 +51,20 @@
     </div>
   </section>
 </div>
+
+<section class="panel">
+  <div class="panel-head"><h2>Для организатора</h2>
+    <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/paid">
+      <label class="switch-row compact"><span>{{ 'Оплачено' if app.paid else 'Не оплачено' }}</span>
+        <input type="checkbox" class="switch"{% if app.paid %} checked{% endif %} onchange="this.form.submit()"></label>
+      <noscript><button class="admin-btn small" type="submit">Изменить</button></noscript>
+    </form>
+  </div>
+  <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/note">
+    <textarea class="admin-input note-input" name="admin_note" rows="3" placeholder="Заметка — видна только в админке">{{ app.admin_note }}</textarea>
+    <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить заметку</button></div>
+  </form>
+</section>
 
 {% if others %}
 <section class="panel">

@@ -726,3 +726,22 @@ def test_settings_save_contacts_and_toggles(admin_client, settings, db):
         values = site_options.get_all(session)
     assert values["organizer_telegram"] == "irina" and values["ask_rooms"] == "0" and values["ask_phone"] == "1"
     assert "Ирина" in admin_client.get("/about").text
+
+
+def test_person_card_paid_note_and_info_request(admin_client, fake_bot):
+    login(admin_client)
+    app_id = add_application()
+    admin_client.post("/admin/people/tg555", data={"name": "Анна П.", "phone": "+49 1", "email": "",
+                                                    "city": "Майнц", "notes": "Любит первые ряды"})
+    page = admin_client.get("/admin/people/tg555").text
+    assert "Анна П." in page and "Любит первые ряды" in page and "ID 555" not in page
+    admin_client.post(f"/admin/applications/{app_id}/paid")
+    admin_client.post(f"/admin/applications/{app_id}/note", data={"admin_note": "Оплата наличными"})
+    with session_scope() as session:
+        stored = session.get(Application, app_id)
+        assert stored.paid is True and stored.admin_note == "Оплата наличными"
+    detail = admin_client.get(f"/admin/applications/{app_id}").text
+    assert "Запросить недостающее" in detail
+    admin_client.post(f"/admin/applications/{app_id}/request-info")
+    sent = [c for c in fake_bot.calls if c[0] == "message"]
+    assert sent and "телефон" in sent[-1][2] and "сколько номеров" in sent[-1][2]

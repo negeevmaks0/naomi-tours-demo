@@ -154,6 +154,25 @@ async def is_member(bot: Bot, chat_id: int, user_id: int) -> bool:
     return str(getattr(member.status, "value", member.status)) in _MEMBER_STATUSES and getattr(member, "is_member", True)
 
 
+FILL_PREFIX = "fill:"
+_FIELD_NAMES = {"phone": "телефон", "people": "сколько человек", "rooms": "сколько номеров"}
+
+
+def missing_fields(application: Application) -> list[str]:
+    """Чего не хватает в заявке (phone, people, rooms) — для кнопки «Запросить недостающее»."""
+    return [name for name in ("phone", "people", "rooms") if not getattr(application, name)]
+
+
+async def request_missing_info(bot: Bot, application: Application, tour: Tour) -> None:
+    missing = ", ".join(_FIELD_NAMES[name] for name in missing_fields(application))
+    markup = InlineKeyboardMarkup(inline_keyboard=[[InlineKeyboardButton(
+        text="✏️ Дополнить заявку", callback_data=f"{FILL_PREFIX}{application.id}")]])
+    await bot.send_message(
+        application.telegram_user_id,
+        f"Организатор просит дополнить вашу заявку №{application.id} на тур «{escape(tour.title)}»: {missing}.",
+        reply_markup=markup)
+
+
 async def rename_tour_topic(bot: Bot, chat_id: int, tour: Tour) -> None:
     """После смены названия или дат тура тема в группе получает новое название."""
     await bot.edit_forum_topic(chat_id, tour.forum_topic_id, name=topic_name(tour))
