@@ -583,7 +583,7 @@ def test_job_failures_are_shown_to_admin(admin_client):
     with session_scope() as session:
         app_settings.set_value(session, app_settings.BACKUP_STATUS, "2026-12-09T02:30:00|failed|disk full")
     html = admin_client.get("/admin/applications").text
-    assert "Резервная копия базы: ошибка 09.12.2026 02:30: disk full" in html
+    assert "Копия данных: ошибка 09.12.2026 02:30: disk full" in html
 
 
 def test_topic_names_are_short():
@@ -730,7 +730,11 @@ def test_settings_save_contacts_and_toggles(admin_client, settings, db):
 
 def test_person_card_paid_note_and_info_request(admin_client, fake_bot):
     login(admin_client)
-    app_id = add_application()
+    rejected_id = add_application(user_id=556, status="rejected")
+    admin_client.post(f"/admin/applications/{rejected_id}/paid")
+    with session_scope() as session:
+        assert session.get(Application, rejected_id).paid is False  # отклонённую оплатить нельзя
+    app_id = add_application(status="approved")
     admin_client.post("/admin/people/tg555", data={"name": "Анна П.", "phone": "+49 1", "email": "",
                                                     "city": "Майнц", "notes": "Любит первые ряды"})
     page = admin_client.get("/admin/people/tg555").text

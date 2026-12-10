@@ -10,7 +10,7 @@
   <div class="tile"><b>{{ person.last[0].created_at.strftime('%d.%m.%Y') }}</b><span>Последняя заявка</span></div>
 </div>
 <div class="cols">
-  <form class="panel" method="post" action="{{ base }}/admin/people/{{ person.key }}">
+  <form class="panel" method="post" action="{{ base }}/admin/people/{{ person.key }}" data-dirty>
     <h2>Данные</h2>
     <div class="field-grid">
       <label class="field"><span>Имя</span><input class="admin-input" name="name" value="{{ person.name }}"></label>
@@ -21,7 +21,7 @@
     <label class="field"><span>Заметки</span><textarea class="admin-input" name="notes" rows="4">{{ person.notes }}</textarea></label>
     <div class="form-foot">
       {% if person.username %}<a class="admin-btn small" href="https://t.me/{{ person.username }}" target="_blank" rel="noopener">Написать в Telegram</a>{% endif %}
-      <button class="admin-btn primary small" type="submit">Сохранить</button>
+      <button class="admin-btn small" type="submit" data-save>Сохранить</button>
     </div>
   </form>
   <section class="panel">
@@ -33,8 +33,8 @@
         <td class="wrap"><a href="{{ base }}/admin/applications/{{ app.id }}">{{ tour.title }}</a><br><span class="muted">{{ format_date_range(tour.start_date, tour.end_date) }}</span></td>
         <td>{% if app.people %}{{ app.people }} чел.{% if app.rooms %}<br><span class="muted">{{ app.rooms }} ном.</span>{% endif %}{% else %}—{% endif %}</td>
         <td>{% if app.status == 'approved' %}<span class="st {{ 'st-ok' if app.joined_at else 'st-wait' }}">{{ 'в группе' if app.joined_at else 'одобрена' }}</span>{% elif app.status == 'new' %}<span class="st st-new">новая</span>{% else %}<span class="st st-off">отклонена</span>{% endif %}</td>
-        <td><form method="post" action="{{ base }}/admin/applications/{{ app.id }}/paid"><input type="hidden" name="back" value="/people/{{ person.key }}">
-          <input type="checkbox" class="switch" title="Оплачено"{% if app.paid %} checked{% endif %} onchange="this.form.submit()"></form></td>
+        <td>{% if app.status == 'approved' %}<form method="post" action="{{ base }}/admin/applications/{{ app.id }}/paid"><input type="hidden" name="back" value="/people/{{ person.key }}">
+          <input type="checkbox" class="switch" title="Оплачено"{% if app.paid %} checked{% endif %} onchange="this.form.submit()"></form>{% else %}<span class="muted">—</span>{% endif %}</td>
       </tr>
       {% endfor %}
     </table>

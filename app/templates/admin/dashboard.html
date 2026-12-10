@@ -38,9 +38,17 @@
     </table>
   </section>
   {% endif %}
-  {% if jobs %}
   <section class="panel">
-    <div class="panel-head"><h2>Система</h2></div>
+    <div class="panel-head"><h2>Ждут оплаты</h2><a href="{{ base }}/admin/people">Люди →</a></div>
+    <table class="tbl">
+      {% for app, tour in unpaid %}
+      <tr><td><a href="{{ base }}/admin/applications/{{ app.id }}">{{ app.name }}</a></td><td class="wrap">{{ tour.title }}</td><td class="muted">{{ tour.start_date.strftime('%d.%m') }}</td></tr>
+      {% else %}<tr><td class="muted">Все одобренные оплатили</td></tr>{% endfor %}
+    </table>
+  </section>
+  {% if jobs and jobs|rejectattr('ok')|list %}
+  <section class="panel">
+    <div class="panel-head"><h2>Требует внимания</h2></div>
     <ul class="status-list">
       {% for job in jobs %}<li class="{{ 'ok' if job.ok else 'problem' }}"><b>{{ job.name }}</b><span>{{ job.text }}</span></li>{% endfor %}
     </ul>

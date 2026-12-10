@@ -14,7 +14,7 @@
 <h1 class="admin-h1">Настройки</h1>
 <div class="settings-grid">
 
-<form class="panel" method="post" action="{{ base }}/admin/settings/contacts">
+<form class="panel" method="post" action="{{ base }}/admin/settings/contacts" data-dirty>
   <h2>Контакты на сайте</h2>
   <div class="field-grid">
     {{ text('organizer_name', placeholder='Имя и фамилия') }}
@@ -24,11 +24,12 @@
   </div>
   <label class="field"><span>{{ labels['organizer_about'] }}</span>
     <textarea class="admin-input" name="organizer_about" rows="3">{{ values['organizer_about'] }}</textarea></label>
-  <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить</button></div>
+  <div class="form-foot"><button class="admin-btn small" type="submit" data-save>Сохранить</button></div>
 </form>
 
 <section class="panel">
   <h2>Анкета в боте</h2>
+  <p class="panel-hint">Что бот спрашивает после имени. Выключенный вопрос бот пропустит. Свои вопросы задаются в конце; на них отвечают текстом или нажимают «Пропустить».</p>
   {% for section, key in [('form', 'ask_phone'), ('form', 'ask_party'), ('form', 'ask_rooms')] %}
   <form class="switch-line" method="post" action="{{ base }}/admin/settings/form">
     {% for other in ['ask_phone', 'ask_party', 'ask_rooms'] if other != key and values[other] == '1' %}<input type="hidden" name="{{ other }}" value="1">{% endfor %}
@@ -51,25 +52,26 @@
 
 <section class="panel">
   <h2>Уведомления</h2>
+  <p class="panel-hint">Бот пишет в личные сообщения о каждой новой заявке.</p>
   {{ toggle('notify', 'notify_applications') }}
   <ul class="recipients">
     {% for admin in admins %}
-    <li><span class="avatar">{{ admin.name[:1] }}</span>
-      <span class="who"><b>{{ admin.name }}</b>{% if admin.username %}<small>@{{ admin.username }}</small>{% endif %}</span>
+    <li><span class="who"><b>{{ admin.name }}</b>{% if admin.username %}<small>@{{ admin.username }}</small>{% endif %}</span>
       <form method="post" action="{{ base }}/admin/settings-admins/{{ admin.id }}/remove"><button class="icon-btn" type="submit" title="Отключить">✕</button></form></li>
     {% endfor %}
     {% if env_admin_chat and env_admin_chat not in admins|map(attribute='id') %}
-    <li><span class="avatar">#</span><span class="who"><b>Чат из настроек сервера</b></span></li>
+    <li><span class="who"><b>Чат из настроек сервера</b></span></li>
     {% endif %}
   </ul>
   <div class="connect-row">
-    {% if bot_link %}<a class="admin-btn primary small" href="{{ bot_link }}" target="_blank" rel="noopener">+ Подключить Telegram</a>{% endif %}
+    {% if bot_link %}<a class="admin-btn small" href="{{ bot_link }}" target="_blank" rel="noopener">+ Подключить Telegram</a>{% endif %}
     <code class="settings-code" title="Или отправьте боту эту команду">/admin {{ code }}</code>
   </div>
 </section>
 
 <section class="panel">
   <h2>Группа участников</h2>
+  <p class="panel-hint">Сюда бот впускает людей с одобренной заявкой. Сейчас подключается одна группа.</p>
   {% if group %}
   <div class="group-line ok"><span class="dot"></span><b>{{ group.title }}</b>
     <form method="post" action="{{ base }}/admin/group/disconnect"><button class="admin-btn small" type="submit">Отключить</button></form></div>

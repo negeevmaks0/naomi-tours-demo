@@ -55,15 +55,15 @@
 
 <section class="panel">
   <div class="panel-head"><h2>Для организатора</h2>
-    <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/paid">
+    {% if app.status == "approved" %}<form method="post" action="{{ base }}/admin/applications/{{ app.id }}/paid">
       <label class="switch-row compact"><span>{{ 'Оплачено' if app.paid else 'Не оплачено' }}</span>
         <input type="checkbox" class="switch"{% if app.paid %} checked{% endif %} onchange="this.form.submit()"></label>
       <noscript><button class="admin-btn small" type="submit">Изменить</button></noscript>
-    </form>
+    </form>{% endif %}
   </div>
-  <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/note">
+  <form method="post" action="{{ base }}/admin/applications/{{ app.id }}/note" data-dirty>
     <textarea class="admin-input note-input" name="admin_note" rows="3" placeholder="Заметка — видна только в админке">{{ app.admin_note }}</textarea>
-    <div class="form-foot"><button class="admin-btn primary small" type="submit">Сохранить заметку</button></div>
+    <div class="form-foot"><button class="admin-btn small" type="submit" data-save>Сохранить заметку</button></div>
   </form>
 </section>
 

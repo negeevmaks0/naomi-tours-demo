@@ -50,7 +50,7 @@ def job_state(name: str, raw: str, ok_statuses: tuple[str, ...], now: datetime) 
         return JobState(name, False, f"ошибка {_when(stamp)}{reason}")
     if now - stamp > STALE_AFTER:
         return JobState(name, False, f"последний успешный запуск {_when(stamp)} — больше суток назад")
-    return JobState(name, True, f"в порядке, {_when(stamp)}")
+    return JobState(name, True, _when(stamp))
 
 
 def system_state(settings: Settings, now: datetime | None = None) -> list[JobState]:
@@ -61,7 +61,7 @@ def system_state(settings: Settings, now: datetime | None = None) -> list[JobSta
         publish_raw = app_settings.get_value(session, app_settings.PUBLISH_STATUS)
     states = []
     if backup_raw or settings.site_repo_dir:  # копии делает отдельный сервис только на сервере
-        states.append(job_state("Резервная копия базы", backup_raw, ("ok",), now))
+        states.append(job_state("Копия данных", backup_raw, ("ok",), now))
     if settings.site_repo_dir:
-        states.append(job_state("Обновление сайта на GitHub Pages", publish_raw, ("published", "nothing"), now))
+        states.append(job_state("Сайт обновлён", publish_raw, ("published", "nothing"), now))
     return states

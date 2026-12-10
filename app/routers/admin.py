@@ -188,6 +188,7 @@ def _render(request: Request, name: str, context: dict, status_code: int = 200):
     notice = NOTICES.get(request.query_params.get("done", ""))
     jobs = health.system_state(request.app.state.settings) if context.get("active") else []
     if context.get("active"):
+        context.setdefault("site_home_url", request.app.state.settings.site_base_url)
         with session_scope() as session:
             context.setdefault("nav_new", session.scalar(
                 select(func.count()).select_from(Application).where(Application.status == STATUS_NEW)))
@@ -252,6 +253,8 @@ def dashboard(request: Request, settings: Settings = Depends(require_admin)):
              "people": people, "total": len(rows)}
     return _render(request, "dashboard.html", {
         "active": "home", "stats": stats, "new": new[:8], "waiting": waiting[:8],
+        "unpaid": sorted([(a, t) for a, t in rows if a.status == STATUS_APPROVED and not a.paid
+                          and t.is_public(today)], key=lambda r: r[1].start_date)[:8],
         "tours": [t for t in tours if t.listed][:8], "per_tour": per_tour, "today": today,
         **_group_context()})
 
@@ -462,7 +465,7 @@ def save_person(key: str, name: str = Form(""), phone: str = Form(""), email: st
 def toggle_paid(application_id: int, back: str = Form(""), settings: Settings = Depends(require_admin)):
     with session_scope() as session:
         application = session.get(Application, application_id)
-        if application is not None:
+        if application is not None and application.status == STATUS_APPROVED:  # отклонённую нельзя оплатить
             application.paid = not application.paid
     return _redirect(settings, back if back.startswith("/people/") else f"/applications/{application_id}")
 
