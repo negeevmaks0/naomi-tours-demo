@@ -6,7 +6,7 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0f2a44">
   <title>Каталог туров — Naomi Tours</title>
-  <link rel="stylesheet" href="/naomi-tours-demo/static/css/style.css?v=1796914236">
+  <link rel="stylesheet" href="/naomi-tours-demo/static/css/style.css?v=1796916780">
   <link rel="icon" href="/naomi-tours-demo/static/favicon.svg" type="image/svg+xml">
   
   
@@ -17,7 +17,7 @@
   <meta property="og:description" content="Групповые поездки из Франкфурта и Майнца: Испания, Грузия, Франция. Заявка на тур — через Telegram.">
   <meta property="og:image" content="https://negeevmaks0.github.io/naomi-tours-demo/static/images/hero/mainz-bridge.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/naomi-tours-demo/static/css/theme.css?v=1796914236">
+  <link rel="stylesheet" href="/naomi-tours-demo/static/css/theme.css?v=1796916780">
   <script>try{var t=localStorage.getItem("naomi-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
   <script>function toggleTheme(){var d=document.documentElement,n=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=n;try{localStorage.setItem("naomi-theme",n)}catch(e){}}</script>
 </head>
@@ -70,20 +70,19 @@
     </form>
   </div>
 
-  
-  <div class="chips" id="filters">
-    <button type="button" class="chip on" data-filter="">Все</button>
-    <button type="button" class="chip" data-filter="plane"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2z"/>
-</svg> Авиатуры</button><button type="button" class="chip" data-filter="bus"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6v6M15 6v6M2 12h19.6M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>
-</svg> Автобусные туры</button><button type="button" class="chip" data-filter="wave"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6c2 0 2-2 5-2s3 2 5 2 2-2 5-2 3 2 5 2M2 12c2 0 2-2 5-2s3 2 5 2 2-2 5-2 3 2 5 2M2 18c2 0 2-2 5-2s3 2 5 2 2-2 5-2 3 2 5 2"/>
-</svg> Отдых на море</button>
-    <button type="button" class="chip" data-filter="Испания">Испания <small>3</small></button><button type="button" class="chip" data-filter="Германия">Германия <small>2</small></button><button type="button" class="chip" data-filter="Португалия">Португалия <small>2</small></button><button type="button" class="chip" data-filter="Франция">Франция <small>2</small></button><button type="button" class="chip" data-filter="Грузия">Грузия <small>1</small></button><button type="button" class="chip" data-filter="Дания">Дания <small>1</small></button><button type="button" class="chip" data-filter="Нидерланды">Нидерланды <small>1</small></button><button type="button" class="chip" data-filter="Хорватия">Хорватия <small>1</small></button>
-  </div>
-  
+  <form class="filters" id="filters" onsubmit="return false">
+    <label class="filter"><span>Тип</span>
+      <select data-key="kind"><option value="">Все</option><option value="plane">Авиатуры</option><option value="bus">Автобусные туры</option><option value="wave">Отдых на море</option></select></label>
+    <label class="filter"><span>Страна</span>
+      <select data-key="country"><option value="">Все</option><option value="Испания">Испания</option><option value="Германия">Германия</option><option value="Португалия">Португалия</option><option value="Франция">Франция</option><option value="Грузия">Грузия</option><option value="Дания">Дания</option><option value="Нидерланды">Нидерланды</option><option value="Хорватия">Хорватия</option></select></label>
+    <label class="filter"><span>Месяц</span>
+      <select data-key="month"><option value="">Любой</option><option value="2026-12">Декабрь 2026</option><option value="2027-01">Январь 2027</option><option value="2027-03">Март 2027</option><option value="2027-04">Апрель 2027</option><option value="2027-06">Июнь 2027</option><option value="2027-07">Июль 2027</option></select></label>
+    <button type="button" class="filter-reset" id="filter-reset" hidden>Сбросить</button>
+  </form>
   
   <div class="grid" id="catalog-grid">
     
-<a class="card" href="/naomi-tours-demo/tours/lloret_2027_07" data-kinds="bus wave" data-country="Испания">
+<a class="card" href="/naomi-tours-demo/tours/lloret_2027_07" data-kinds="bus wave" data-country="Испания" data-month="2027-07">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 18" role="img" aria-label="Испания">
@@ -114,7 +113,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/lloret_2027_06" data-kinds="bus wave" data-country="Испания">
+<a class="card" href="/naomi-tours-demo/tours/lloret_2027_06" data-kinds="bus wave" data-country="Испания" data-month="2027-06">
   <div class="card-media">
     
 <img class="card-img" src="/naomi-tours-demo/static/images/sea-boat.jpg" alt="Испания на море — Льорет-де-Мар, 9 дней" loading="lazy">
@@ -143,7 +142,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/croatia_2027_06" data-kinds="bus" data-country="Хорватия">
+<a class="card" href="/naomi-tours-demo/tours/croatia_2027_06" data-kinds="bus" data-country="Хорватия" data-month="2027-06">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 312" role="img" aria-label="Хорватия">
@@ -174,7 +173,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/provence_2027_06" data-kinds="bus" data-country="Франция">
+<a class="card" href="/naomi-tours-demo/tours/provence_2027_06" data-kinds="bus" data-country="Франция" data-month="2027-06">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 275" role="img" aria-label="Франция">
@@ -205,7 +204,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/north_2027_04" data-kinds="bus" data-country="Дания">
+<a class="card" href="/naomi-tours-demo/tours/north_2027_04" data-kinds="bus" data-country="Дания" data-month="2027-04">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 293" role="img" aria-label="Дания">
@@ -236,7 +235,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/netherlands_2027_04" data-kinds="bus" data-country="Нидерланды">
+<a class="card" href="/naomi-tours-demo/tours/netherlands_2027_04" data-kinds="bus" data-country="Нидерланды" data-month="2027-04">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 146" role="img" aria-label="Нидерланды">
@@ -267,7 +266,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/georgia_2027_03" data-kinds="plane" data-country="Грузия">
+<a class="card" href="/naomi-tours-demo/tours/georgia_2027_03" data-kinds="plane" data-country="Грузия" data-month="2027-03">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 345" role="img" aria-label="Грузия">
@@ -298,7 +297,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/andalusia_2027_03" data-kinds="plane" data-country="Испания">
+<a class="card" href="/naomi-tours-demo/tours/andalusia_2027_03" data-kinds="plane" data-country="Испания" data-month="2027-03">
   <div class="card-media">
     
 <img class="card-img" src="/naomi-tours-demo/static/images/andalusia.jpg" alt="Авиа — Южная Испания (Андалусия)" loading="lazy">
@@ -327,7 +326,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/lisbon_2027_01" data-kinds="plane" data-country="Португалия">
+<a class="card" href="/naomi-tours-demo/tours/lisbon_2027_01" data-kinds="plane" data-country="Португалия" data-month="2027-01">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 195" role="img" aria-label="Португалия">
@@ -358,7 +357,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/lisbon_2027_01a" data-kinds="plane" data-country="Португалия">
+<a class="card" href="/naomi-tours-demo/tours/lisbon_2027_01a" data-kinds="plane" data-country="Португалия" data-month="2027-01">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 195" role="img" aria-label="Португалия">
@@ -389,7 +388,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/strasbourg_2026_12" data-kinds="bus" data-country="Франция">
+<a class="card" href="/naomi-tours-demo/tours/strasbourg_2026_12" data-kinds="bus" data-country="Франция" data-month="2026-12">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 275" role="img" aria-label="Франция">
@@ -420,7 +419,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/mainz_2026_12" data-kinds="" data-country="Германия">
+<a class="card" href="/naomi-tours-demo/tours/mainz_2026_12" data-kinds="" data-country="Германия" data-month="2026-12">
   <div class="card-media">
     
 <div class="card-img placeholder" style="--h: 168" role="img" aria-label="Германия">
@@ -451,7 +450,7 @@
     </div>
   </div>
 </a>
-<a class="card" href="/naomi-tours-demo/tours/erfurt_2026_12" data-kinds="bus" data-country="Германия">
+<a class="card" href="/naomi-tours-demo/tours/erfurt_2026_12" data-kinds="bus" data-country="Германия" data-month="2026-12">
   <div class="card-media">
     
 <img class="card-img" src="/naomi-tours-demo/static/images/erfurt.jpg" alt="Рождественский Эрфурт" loading="lazy">
@@ -482,57 +481,71 @@
 </a>
   </div>
   
+<p class="empty" id="filter-empty" hidden>Под эти условия туров нет. <button type="button" class="link-btn" onclick="document.getElementById('filter-reset').click()">Сбросить фильтры</button></p>
 <script>
-/* Фильтр каталога по формату или стране; выбор хранится в адресе (#plane, #Испания) */
+/* Фильтры каталога: тип, страна, месяц. Выбор хранится в адресе (#kind=plane&country=…) */
 (function () {
-  var chips = document.querySelectorAll('#filters .chip'), cards = document.querySelectorAll('#catalog-grid .card');
-  var count = document.querySelector('.catalog-count b');
-  function apply(value) {
-    var shown = 0;
+  var selects = document.querySelectorAll('#filters select'), cards = document.querySelectorAll('#catalog-grid .card');
+  var count = document.querySelector('.catalog-count b'), reset = document.getElementById('filter-reset');
+  var empty = document.getElementById('filter-empty');
+  function values() { var v = {}; selects.forEach(function (s) { v[s.dataset.key] = s.value; }); return v; }
+  function apply() {
+    var v = values(), shown = 0;
     cards.forEach(function (c) {
-      var ok = !value || c.dataset.country === value || (' ' + c.dataset.kinds + ' ').indexOf(' ' + value + ' ') >= 0;
+      var ok = (!v.kind || (' ' + c.dataset.kinds + ' ').indexOf(' ' + v.kind + ' ') >= 0)
+        && (!v.country || c.dataset.country === v.country) && (!v.month || c.dataset.month === v.month);
       c.hidden = !ok; if (ok) shown++;
     });
-    chips.forEach(function (ch) { ch.classList.toggle('on', ch.dataset.filter === value); });
     if (count) count.textContent = shown;
+    var active = v.kind || v.country || v.month;
+    reset.hidden = !active; empty.hidden = shown > 0;
+    selects.forEach(function (s) { s.classList.toggle('on', !!s.value); });
+    var hash = Object.keys(v).filter(function (k) { return v[k]; }).map(function (k) { return k + '=' + encodeURIComponent(v[k]); }).join('&');
+    history.replaceState(null, '', hash ? '#' + hash : location.pathname + location.search);
   }
-  chips.forEach(function (ch) { ch.addEventListener('click', function () {
-    history.replaceState(null, '', ch.dataset.filter ? '#' + ch.dataset.filter : location.pathname + location.search);
-    apply(ch.dataset.filter);
-  }); });
-  apply(decodeURIComponent(location.hash.slice(1)));
+  function fromHash() {
+    var raw = decodeURIComponent(location.hash.slice(1));
+    if (!raw) return;
+    if (raw.indexOf('=') < 0) {  /* старые ссылки: #plane или #Испания */
+      selects.forEach(function (s) { if (Array.prototype.some.call(s.options, function (o) { return o.value === raw; })) s.value = raw; });
+      return;
+    }
+    raw.split('&').forEach(function (pair) {
+      var kv = pair.split('='), s = document.querySelector('#filters select[data-key="' + kv[0] + '"]');
+      if (s) s.value = kv.slice(1).join('=');
+    });
+  }
+  selects.forEach(function (s) { s.addEventListener('change', apply); });
+  reset.addEventListener('click', function () { selects.forEach(function (s) { s.value = ''; }); apply(); });
+  fromHash(); apply();
 })();
 </script>
 </section>
 
   </main>
   <footer class="site-footer">
-    <div class="container footer-grid">
+    <div class="container footer-row">
       <div class="footer-brand">
         <div class="logo logo-light"><span class="logo-mark"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6z"/>
 </svg></span><span class="logo-text">Naomi<b>Tours</b></span></div>
-        <p>Групповые поездки из Германии: авиатуры, автобусные туры и отдых на море. Выезд из Франкфурта-на-Майне и Майнца.</p>
-        <p>Заявка — через Telegram, без регистрации. Место подтверждает организатор.</p>
-        
+        <p>Групповые поездки из Франкфурта и Майнца</p>
       </div>
       
       
-      <nav class="footer-col" aria-label="Направления">
-        <h4>Направления</h4>
-        <a href="/naomi-tours-demo/tours#Испания">Испания</a><a href="/naomi-tours-demo/tours#Германия">Германия</a><a href="/naomi-tours-demo/tours#Португалия">Португалия</a><a href="/naomi-tours-demo/tours#Франция">Франция</a><a href="/naomi-tours-demo/tours/georgia_2027_03">Грузия</a><a href="/naomi-tours-demo/tours/north_2027_04">Дания</a>
+      <nav class="footer-links" aria-label="Направления">
+        <a href="/naomi-tours-demo/tours#country=Испания">Испания</a><a href="/naomi-tours-demo/tours#country=Германия">Германия</a><a href="/naomi-tours-demo/tours#country=Португалия">Португалия</a><a href="/naomi-tours-demo/tours#country=Франция">Франция</a><a href="/naomi-tours-demo/tours/georgia_2027_03">Грузия</a><a href="/naomi-tours-demo/tours/north_2027_04">Дания</a>
       </nav>
       
-      <nav class="footer-col" aria-label="Разделы">
-        <h4>Разделы</h4>
+      <nav class="footer-links" aria-label="Разделы">
         <a href="/naomi-tours-demo/tours">Туры</a>
         <a href="/naomi-tours-demo/how">Как записаться</a>
         <a href="/naomi-tours-demo/how#faq">Вопросы</a>
         <a href="/naomi-tours-demo/about">О нас</a>
-        <a href="https://t.me/NaomiToursBot" target="_blank" rel="noopener">Бот в Telegram</a>
+        <a href="https://t.me/NaomiToursBot" target="_blank" rel="noopener">Telegram</a>
       </nav>
     </div>
     <div class="container footer-bottom">
-      <p>Демо-версия. Даты с пометкой «условные» показаны для примера.</p>
+      <p>Демо-версия, даты «условно» — для примера.</p>
     </div>
   </footer>
 </body>
