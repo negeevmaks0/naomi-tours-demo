@@ -11,35 +11,56 @@
 <section class="container section">
   <ol class="steps steps-4">
     <li><span class="step-num">1</span><h3>Выберите тур</h3><p>В <a href="{{ base }}/tours">каталоге</a> — даты, программа и цены.</p></li>
-    <li><span class="step-num">2</span><h3>Нажмите «Оставить заявку»</h3><p>Бот откроется уже с этим туром.</p></li>
-    <li><span class="step-num">3</span><h3>Укажите имя</h3><p>Комментарий — по желанию. Паспорт и платёжные данные не нужны.</p></li>
-    <li><span class="step-num">4</span><h3>Дождитесь ответа</h3><p>Организатор уточнит детали и оплату.</p></li>
+    <li><span class="step-num">2</span><h3>Нажмите «Оставить заявку»</h3><p>Бот откроется уже с этим туром — код вводить не нужно.</p></li>
+    <li><span class="step-num">3</span><h3>Ответьте на пару вопросов</h3><p>Имя, телефон для связи, сколько человек и номеров. Паспорт и платёжные данные не нужны.</p></li>
+    <li><span class="step-num">4</span><h3>Дождитесь ответа</h3><p>Организатор рассмотрит заявку и свяжется с вами.</p></li>
   </ol>
+</section>
+
+<section class="section band">
+  <div class="container">
+    <h2>Что происходит после заявки</h2>
+    <ol class="flow">
+      <li><span class="flow-dot">{{ icon("chat") }}</span><div><h3>Организатор получает заявку</h3><p>Сразу — со всеми вашими ответами.</p></div></li>
+      <li><span class="flow-dot">{{ icon("check") }}</span><div><h3>Решение</h3><p>Если место есть, заявку одобряют. Если нет — бот вежливо сообщит об этом.</p></div></li>
+      <li><span class="flow-dot">{{ icon("send") }}</span><div><h3>Личное приглашение</h3><p>Бот присылает ссылку в группу участников. Ссылка личная — по пересланной никто посторонний не войдёт.</p></div></li>
+      <li><span class="flow-dot">{{ icon("users") }}</span><div><h3>Группа поездки</h3><p>У каждого тура своя тема: новости, время сбора, общение с попутчиками.</p></div></li>
+    </ol>
+  </div>
+</section>
+
+<section class="container section">
+  <div class="ask-grid">
+    <div class="panel-soft"><h3>{{ icon("check", "ico") }} Что мы спрашиваем</h3>
+      <ul><li>Имя</li><li>Телефон для связи — по желанию</li><li>Сколько человек и детей, сколько номеров</li><li>Комментарий — по желанию</li></ul></div>
+    <div class="panel-soft"><h3>{{ icon("shield", "ico") }} Что мы не спрашиваем</h3>
+      <ul><li>Паспортные данные</li><li>Банковские и платёжные данные</li><li>Дату рождения</li></ul></div>
+  </div>
 </section>
 
 <section class="section band" id="faq">
   <div class="container">
     <h2>Частые вопросы</h2>
     <div class="faq">
-      <details>
-        <summary>Заявка — это бронирование?{{ icon("plus") }}</summary>
-        <p>Нет. Место подтверждает организатор после рассмотрения заявки.</p>
-      </details>
-      <details>
-        <summary>Как оплатить?{{ icon("plus") }}</summary>
-        <p>Условия оплаты сообщает организатор. На сайте и в боте оплаты нет.</p>
-      </details>
-      <details>
-        <summary>Откуда выезд?{{ icon("plus") }}</summary>
-        <p>Из Франкфурта-на-Майне и Майнца. Время и место — на странице тура.</p>
-      </details>
-      <details>
-        <summary>Что значит «условные даты»?{{ icon("plus") }}</summary>
-        <p>Это демо-версия: такие даты показаны для примера и не подтверждены.</p>
-      </details>
+      <details><summary>Заявка — это бронирование?{{ icon("plus") }}</summary>
+        <p>Нет. Место подтверждает организатор после рассмотрения заявки.</p></details>
+      <details><summary>Как оплатить?{{ icon("plus") }}</summary>
+        <p>Условия оплаты сообщает организатор. На сайте и в боте оплаты нет.</p></details>
+      <details><summary>Откуда выезд?{{ icon("plus") }}</summary>
+        <p>Из Франкфурта-на-Майне и Майнца. Время и место — на странице тура.</p></details>
+      <details><summary>Можно поехать с детьми?{{ icon("plus") }}</summary>
+        <p>Укажите в заявке, сколько детей. Если для тура есть детская цена, она указана на его странице.</p></details>
+      <details><summary>Можно записаться на несколько туров?{{ icon("plus") }}</summary>
+        <p>Да, на каждый тур — своя заявка. Повторно на тот же тур бот записать не даст.</p></details>
+      <details><summary>Не пришло приглашение в группу{{ icon("plus") }}</summary>
+        <p>Проверьте, что вы не заблокировали бота. Организатор может отправить приглашение ещё раз.</p></details>
+      <details><summary>Что значит «условные даты»?{{ icon("plus") }}</summary>
+        <p>Это демо-версия: такие даты показаны для примера и не подтверждены.</p></details>
     </div>
   </div>
 </section>
+
+{% include "_contacts.html" %}
 
 <section class="container section">
   <div class="cta-banner">

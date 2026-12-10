@@ -23,6 +23,7 @@
         </div>
       </div>
       {% endif %}
+      {% if organizer.about %}<p class="about-text">{{ organizer.about }}</p>{% endif %}
     </div>
     <ul class="about-points">
       <li>{{ icon("users", "ico") }}<b>Групповые поездки</b></li>
@@ -33,17 +34,36 @@
   </div>
 </section>
 
+<section class="container stats-strip">
+  <div><b>{{ stats.tours }}</b><span>поездок в каталоге</span></div>
+  <div><b>{{ stats.countries }}</b><span>{{ 'страна' if stats.countries == 1 else ('страны' if stats.countries < 5 else 'стран') }}</span></div>
+  {% for f in formats if f.count %}<div><b>{{ f.count }}</b><span>{{ f.title|lower }}</span></div>{% endfor %}
+</section>
+
 <section class="section band">
   <div class="container">
     <h2>Куда мы ездим</h2>
-    <div class="places">
-      {% for place in ["Испания", "Португалия", "Франция", "Грузия", "Хорватия", "Германия"] %}
-      <div class="place" style="--h: {{ destination_hue(place) }}"><span>{{ place }}</span></div>
+    <div class="country-list">
+      {% for country, tours in by_country %}
+      <div class="country-card" style="--h: {{ destination_hue(country) }}">
+        <h3>{{ country }}</h3>
+        <ul>{% for t in tours %}<li><a href="{{ base }}/tours/{{ t.tour_code }}">{{ t.title }}</a><small>{{ format_date_range(t.start_date, t.end_date) }}</small></li>{% endfor %}</ul>
+      </div>
       {% endfor %}
     </div>
-    <p class="muted small-note">Андалусия, Лиссабон, Бургундия, Коста Брава, рождественские ярмарки Германии и Франции.</p>
   </div>
 </section>
+
+<section class="container section">
+  <h2>Как устроена поездка с нами</h2>
+  <div class="features-3">
+    <div class="feature"><span class="feature-icon">{{ icon("list") }}</span><h3>Всё о туре на одной странице</h3><p>Программа по дням, время выезда и возвращения, цены и что входит в стоимость.</p></div>
+    <div class="feature"><span class="feature-icon">{{ icon("send") }}</span><h3>Заявка через Telegram</h3><p>Без регистрации: бот сразу знает, какой тур вы выбрали.</p></div>
+    <div class="feature"><span class="feature-icon">{{ icon("users") }}</span><h3>Группа участников</h3><p>После одобрения — приглашение в группу, где у каждой поездки своя тема с новостями.</p></div>
+  </div>
+</section>
+
+{% include "_contacts.html" %}
 
 <section class="container section">
   <div class="cta-banner">

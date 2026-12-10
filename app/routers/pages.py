@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.config import STATIC_DIR, Settings
 from app.database import SessionLocal
+from app.services import site_sections
 from app.services import tours as tour_service
 
 TEMPLATES_DIR = Path(__file__).resolve().parent.parent / "templates"
@@ -43,7 +44,7 @@ templates.env.globals["route_in_subtitle"] = route_in_subtitle
 
 router = APIRouter()
 
-HOME_TOURS_LIMIT = 3
+HOME_TOURS_LIMIT = 6
 HOME_HERO = "images/hero/mainz-bridge.jpg"
 SORT_OPTIONS = {"nearest": "Сначала ближайшие", "latest": "Сначала поздние"}
 
@@ -131,6 +132,9 @@ def home(
         request,
         "index.html",
         {"tours": tours[:HOME_TOURS_LIMIT], "total": len(tours), "active": "home",
+         "calendar": site_sections.calendar(tours), "destinations": site_sections.destinations(tours),
+         "formats": site_sections.formats(tours), "stats": site_sections.stats(tours),
+         "bot_link": _bot_link(request),
          "hero_image": HOME_HERO,
          # «Ближайший выезд» — ближайший тур с фото: карточка без фото в первом экране выглядит пустой.
          "next_tour": next((t for t in tours if t.image), tours[0] if tours else None)},
@@ -179,13 +183,23 @@ def tour_detail(
 
 @router.get("/how", response_class=HTMLResponse)
 def how_to_apply(request: Request, settings: Settings = Depends(get_app_settings)):
-    bot_link = f"https://t.me/{settings.bot_username}" if settings.bot_username else None
-    return templates.TemplateResponse(request, "how.html", {"bot_link": bot_link, "active": "how"})
+    return templates.TemplateResponse(request, "how.html", {"bot_link": _bot_link(request), "active": "how"})
+
+
+def _bot_link(request: Request) -> str | None:
+    settings = request.app.state.settings
+    return f"https://t.me/{settings.bot_username}" if settings.bot_username else None
 
 
 @router.get("/about", response_class=HTMLResponse)
-def about(request: Request):
-    return templates.TemplateResponse(request, "about.html", {"active": "about"})
+def about(request: Request, session: Session = Depends(get_session), today: date = Depends(get_today)):
+    tours = tour_service.list_public_tours(session, today)
+    by_country: dict[str, list] = {}
+    for tour in tours:
+        by_country.setdefault(tour.destination or "Другое", []).append(tour)
+    return templates.TemplateResponse(request, "about.html", {
+        "active": "about", "stats": site_sections.stats(tours), "formats": site_sections.formats(tours),
+        "by_country": sorted(by_country.items(), key=lambda item: -len(item[1])), "bot_link": _bot_link(request)})
 
 
 @router.get("/health")

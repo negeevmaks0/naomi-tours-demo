@@ -39,26 +39,72 @@
   {% endif %}
 </section>
 
+<section class="container stats-strip">
+  <div><b>{{ stats.tours }}</b><span>поездок в каталоге</span></div>
+  <div><b>{{ stats.countries }}</b><span>{{ 'страна' if stats.countries == 1 else ('страны' if stats.countries < 5 else 'стран') }}</span></div>
+  <div><b>{{ stats.months }}</b><span>месяцев с выездами</span></div>
+  <div><b>{{ icon("pin") }}</b><span>выезд из Франкфурта и Майнца</span></div>
+</section>
+
 <section class="section band">
   <div class="container">
     <h2>Какие поездки мы организуем</h2>
     <div class="formats">
-      <div class="format" style="--h: 205">
-        <span class="format-icon">{{ icon("plane") }}</span>
-        <h3>Авиатуры</h3>
-        <p>Перелёт и экскурсии на месте.</p>
+      {% for f in formats %}
+      <div class="format" style="--h: {{ [205, 18, 175][loop.index0] }}">
+        <span class="format-icon">{{ icon(f.key) }}</span>
+        <h3>{{ f.title }}</h3>
+        <p>{{ f.text }}</p>
+        {% if f.count %}<span class="format-count">{{ f.count }} {{ 'тур' if f.count == 1 else ('тура' if f.count < 5 else 'туров') }} в каталоге</span>{% endif %}
       </div>
-      <div class="format" style="--h: 18">
-        <span class="format-icon">{{ icon("bus") }}</span>
-        <h3>Автобусные туры</h3>
-        <p>От поездок выходного дня до длинных маршрутов.</p>
-      </div>
-      <div class="format" style="--h: 175">
-        <span class="format-icon">{{ icon("wave") }}</span>
-        <h3>Отдых на море</h3>
-        <p>Отель у моря и экскурсии по желанию.</p>
-      </div>
+      {% endfor %}
     </div>
   </div>
 </section>
+
+{% if calendar %}
+<section class="container section">
+  <div class="section-head"><h2>Календарь поездок</h2><a class="link-more" href="{{ base }}/tours">Каталог {{ icon("arrow") }}</a></div>
+  <div class="calendar-grid">
+    {% for month, items in calendar %}
+    <div class="cal-month">
+      <h3>{{ month }}</h3>
+      <ul>
+        {% for t in items %}
+        <li><a href="{{ base }}/tours/{{ t.tour_code }}">
+          <span class="cal-day">{{ t.start_date.day }}{% if t.end_date != t.start_date %}–{{ t.end_date.day }}{% if t.end_date.month != t.start_date.month %}.{{ '%02d' % t.end_date.month }}{% endif %}{% endif %}</span>
+          <span class="cal-title">{{ t.title }}<small>{{ t.transport }}{% if t.price_label %} · {{ t.price_label }}{% endif %}</small></span>
+        </a></li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if destinations %}
+<section class="section band">
+  <div class="container">
+    <h2>Направления</h2>
+    <div class="places">
+      {% for place, count in destinations %}
+      <a class="place" href="{{ base }}/tours" style="--h: {{ destination_hue(place) }}"><span>{{ place }}</span><small>{{ count }} {{ 'поездка' if count == 1 else ('поездки' if count < 5 else 'поездок') }}</small></a>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+<section class="container section">
+  <h2>Как записаться</h2>
+  <ol class="steps">
+    <li><span class="step-num">1</span><h3>Выберите тур</h3><p>Даты, программа и цены — на странице тура.</p></li>
+    <li><span class="step-num">2</span><h3>Оставьте заявку в Telegram</h3><p>Бот откроется уже с выбранным туром — пара вопросов, и готово.</p></li>
+    <li><span class="step-num">3</span><h3>Получите ответ</h3><p>После одобрения бот пришлёт личное приглашение в группу участников.</p></li>
+  </ol>
+  <p class="steps-more"><a class="link-more" href="{{ base }}/how">Подробнее о записи {{ icon("arrow") }}</a></p>
+</section>
+
+{% include "_contacts.html" %}
 {% endblock %}
