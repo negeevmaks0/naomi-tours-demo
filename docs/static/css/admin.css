@@ -317,3 +317,10 @@ textarea.autogrow { overflow-y: auto; min-height: 96px; max-height: 360px; }
 .bot-message textarea { width: 100%; min-height: 80px; }
 .photo-slot.empty { border: 1.5px dashed var(--line); background: transparent; }
 [data-theme="dark"] .photo-slot.empty { border-color: rgba(255,255,255,.12); }
+.pay-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin: 0; }
+.pay-seg button { background: transparent; border: 0; border-right: 1px solid var(--line); color: var(--muted); font: inherit; font-size: .85rem; padding: 6px 12px; cursor: pointer; }
+.pay-seg button:last-child { border-right: 0; }
+.pay-seg button:hover { color: var(--heading); }
+.pay-seg button.on { color: #fff; font-weight: 600; background: #6b7a8c; }
+.pay-seg button.on.deposit { background: #b7832f; }
+.pay-seg button.on.full { background: #3f8f5f; }
