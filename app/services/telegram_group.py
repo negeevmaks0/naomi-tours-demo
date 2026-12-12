@@ -161,12 +161,13 @@ async def is_member(bot: Bot, chat_id: int, user_id: int) -> bool:
 
 
 FILL_PREFIX = "fill:"
-_FIELD_NAMES = {"phone": "телефон", "people": "сколько человек", "rooms": "сколько номеров"}
+_FIELD_NAMES = {"phone": "телефон", "people": "сколько человек", "rooms": "сколько номеров",
+                "room_type": "какой номер нужен"}
 
 
 def missing_fields(application: Application) -> list[str]:
-    """Чего не хватает в заявке (phone, people, rooms) — для кнопки «Запросить недостающее»."""
-    return [name for name in ("phone", "people", "rooms") if not getattr(application, name)]
+    """Чего не хватает в заявке (phone, people, rooms, room_type) — для кнопки «Запросить недостающее»."""
+    return [name for name in ("phone", "people", "rooms", "room_type") if not getattr(application, name)]
 
 
 async def request_missing_info(bot: Bot, application: Application, tour: Tour) -> None:
