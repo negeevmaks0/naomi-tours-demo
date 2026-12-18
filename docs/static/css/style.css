@@ -585,3 +585,9 @@ a.place { text-decoration: none; display: grid; align-content: end; gap: 2px; }
 .footer-links a { color: #c9d6e3; text-decoration: none; font-size: .9rem; padding: 4px 0; }
 .footer-links a:hover { color: #fff; }
 .footer-bottom { margin-top: 16px; padding-top: 12px; padding-bottom: 14px; }
+
+/* Без декоративной анимации: ничего не двигается и не увеличивается при наведении */
+body:not(.admin), body:not(.admin) *, body:not(.admin) *::before, body:not(.admin) *::after { transition: none !important; animation: none !important; }
+.btn:hover, .card:hover, .card:hover img.card-img, a.format:hover, .next-trip:hover { transform: none; }
+.card-media img, .card-img { transform: none; }
+.about-intro { grid-template-columns: 1fr; max-width: 820px; }
