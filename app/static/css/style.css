@@ -586,8 +586,22 @@ a.place { text-decoration: none; display: grid; align-content: end; gap: 2px; }
 .footer-links a:hover { color: #fff; }
 .footer-bottom { margin-top: 16px; padding-top: 12px; padding-bottom: 14px; }
 
-/* Без декоративной анимации: ничего не двигается и не увеличивается при наведении */
-body:not(.admin), body:not(.admin) *, body:not(.admin) *::before, body:not(.admin) *::after { transition: none !important; animation: none !important; }
-.btn:hover, .card:hover, .card:hover img.card-img, a.format:hover, .next-trip:hover { transform: none; }
-.card-media img, .card-img { transform: none; }
+/* Отклик на наведение и нажатие: короткий и сдержанный */
+.card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.card:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
+.card:hover img.card-img { transform: scale(1.04); }
+.card:active { transform: translateY(-1px) scale(.99); }
+.card-go { transition: background .2s, color .2s, transform .2s; }
+.card-title { transition: color .2s; }
+.card:hover .card-title { color: var(--accent); }
+.card:hover .card-go { transform: translateX(3px); }
+.btn:active, .chip:active, .filter-reset:active, .theme-toggle:active { transform: scale(.97); }
+a.format:active, a.place:active, .next-trip:active, .contact-card:active { transform: scale(.98); }
+a.place { transition: transform .2s ease, box-shadow .2s ease; }
+a.place:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+.contact-card, .cal-month a, .country-card a, .filter select, .chip { transition: background .15s, box-shadow .15s, border-color .15s, color .15s, transform .1s; }
+.cal-month a:hover .cal-title { color: var(--accent); }
+@media (prefers-reduced-motion: reduce) {
+  body:not(.admin) *, body:not(.admin) *::before, body:not(.admin) *::after { transition: none !important; animation: none !important; }
+}
 .about-intro { grid-template-columns: 1fr; max-width: 820px; }
