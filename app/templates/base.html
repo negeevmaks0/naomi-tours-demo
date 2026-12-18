@@ -5,7 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="theme-color" content="#0f2a44">
-  <title>{% block title %}Naomi Tours — групповые поездки из Германии{% endblock %}</title>
+  <title>{% block title %}Групповые туры из Франкфурта и Майнца | Naomi Tours{% endblock %}</title>
+  {% set page_url %}{% block canonical %}{{ canonical_url(request.url.path) or "" }}{% endblock %}{% endset %}
+  {% if page_url|trim %}<link rel="canonical" href="{{ page_url|trim }}">
+  <meta property="og:url" content="{{ page_url|trim }}">{% endif %}
   <link rel="stylesheet" href="{{ static_url('css/style.css') }}">
   <link rel="icon" href="{{ static_url('favicon.svg') }}" type="image/svg+xml">
   {% set page_description %}{% block description %}Групповые поездки из Франкфурта и Майнца: Испания, Грузия, Франция. Заявка на тур — через Telegram.{% endblock %}{% endset %}

@@ -74,8 +74,18 @@ def configure_templates(settings: Settings) -> None:
             return None
         return f"{settings.site_base_url.rstrip('/')}/static/{path}"
 
+    def canonical_url(path: str) -> str | None:
+        """Полный адрес страницы на публичном сайте (со схемой и доменом), без параметров и с «/» в конце."""
+        if not settings.site_is_public:
+            return None
+        if settings.base_path and path.startswith(settings.base_path):
+            path = path[len(settings.base_path):]
+        path = path.strip("/")
+        return f"{settings.site_base_url.rstrip('/')}/{path + '/' if path else ''}"
+
     templates.env.globals.update(
         base=base, static_url=static_url, sort_url=sort_url, organizer=_organizer(settings),
+        canonical_url=canonical_url,
         public_static_url=public_static_url, footer_destinations=_footer_destinations,
         footer_bot_link=f"https://t.me/{settings.bot_username}" if settings.bot_username else None,
     )

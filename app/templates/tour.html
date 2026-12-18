@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon, transport_icon, tour_visual with context %}
-{% block title %}{{ tour.title }} — Naomi Tours{% endblock %}
+{% block title %}{{ tour.title }} — групповой тур из Германии | Naomi Tours{% endblock %}
 {% block description %}{{ (tour.summary or tour.subtitle or tour.title)|truncate(180) }}{% endblock %}
 {% block og_image %}{{ public_static_url(tour.image or "images/hero/mainz-bridge.jpg") or "" }}{% endblock %}
 {% block body_class %}page-tour{% endblock %}

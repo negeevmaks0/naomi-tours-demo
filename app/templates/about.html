@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_icons.html" import icon with context %}
-{% block title %}О нас — Naomi Tours{% endblock %}
+{% block title %}Организатор групповых поездок из Германии | Naomi Tours{% endblock %}
 {% block content %}
 {% set hero_image = "images/hero/frankfurt-sunset.jpg" %}
 {% set hero_eyebrow = "О нас" %}
@@ -23,12 +23,6 @@
       </div>
       {% if organizer.about %}<p class="about-text">{{ organizer.about }}</p>{% endif %}
     </div>
-    <ul class="about-points">
-      <li>{{ icon("users", "ico") }}<b>Групповые поездки</b></li>
-      <li>{{ icon("bus", "ico") }}<b>Автобус и самолёт</b></li>
-      <li>{{ icon("compass", "ico") }}<b>Экскурсии с гидами</b></li>
-      <li>{{ icon("wave", "ico") }}<b>Отдых на море</b></li>
-    </ul>
   </div>
 </section>
 
@@ -49,15 +43,6 @@
       </div>
       {% endfor %}
     </div>
-  </div>
-</section>
-
-<section class="container section">
-  <h2>Как устроена поездка с нами</h2>
-  <div class="features-3">
-    <div class="feature"><span class="feature-icon">{{ icon("list") }}</span><h3>Всё о туре на одной странице</h3><p>Программа по дням, время выезда и возвращения, цены и что входит в стоимость.</p></div>
-    <div class="feature"><span class="feature-icon">{{ icon("send") }}</span><h3>Заявка через Telegram</h3><p>Без регистрации: бот сразу знает, какой тур вы выбрали.</p></div>
-    <div class="feature"><span class="feature-icon">{{ icon("users") }}</span><h3>Группа участников</h3><p>После одобрения — приглашение в группу, где у каждой поездки своя тема с новостями.</p></div>
   </div>
 </section>
 

@@ -190,7 +190,7 @@ def test_started_and_finished_tour_pages(client, monkeypatch):
 
 def test_og_tags_and_favicon(client):
     html = client.get("/tours/andalusia_2027_03").text
-    assert 'property="og:title" content="Авиа — Южная Испания (Андалусия) — Naomi Tours"' in html
+    assert 'property="og:title" content="Авиа — Южная Испания (Андалусия) — групповой тур из Германии | Naomi Tours"' in html
     assert 'property="og:image" content="http://testserver/static/images/andalusia.jpg"' in html
     assert 'name="description"' in html and "favicon.svg" in html
     assert client.get("/static/favicon.svg").status_code == 200
@@ -214,3 +214,15 @@ def test_next_trip_prefers_tour_with_photo(client):
     html = client.get("/").text
     title = re.search(r'class="next-trip-title">([^<]+)<', html).group(1)
     assert title == "Рождественский Эрфурт"  # ближайший тур с фото
+
+
+def test_canonical_is_full_page_url_and_titles_describe_activity(client):
+    home = client.get("/").text
+    assert '<link rel="canonical" href="http://testserver/">' in home
+    assert "<title>Групповые туры из Франкфурта и Майнца | Naomi Tours</title>" in home
+    catalog = client.get("/tours", params={"sort": "latest"}).text
+    assert '<link rel="canonical" href="http://testserver/tours/">' in catalog
+    tour = client.get("/tours/andalusia_2027_03").text
+    assert '<link rel="canonical" href="http://testserver/tours/andalusia_2027_03/">' in tour
+    missing = client.get("/no-such-page")
+    assert missing.status_code == 404 and 'rel="canonical"' not in missing.text
