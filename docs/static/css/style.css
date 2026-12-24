@@ -643,3 +643,13 @@ html:has(.page-tour) { scroll-padding-bottom: 112px; }
   .filters { display: grid; grid-template-columns: 1fr 1fr; } .filter select { min-width: 0; width: 100%; }
   .site-header .nav-link { border-radius: 12px; }
 }
+
+/* Фото организатора и отзывы */
+.organizer-photo { flex: none; width: 84px; height: 84px; border-radius: 50%; object-fit: cover; }
+.reviews-block { padding-top: 0; }
+.reviews { display: grid; gap: 14px; }
+@media (min-width: 760px) { .reviews { grid-template-columns: 1fr 1fr; } }
+.reviews figure { margin: 0; }
+.reviews blockquote { margin: 0 0 10px; white-space: pre-line; overflow-wrap: anywhere; }
+.reviews figcaption { color: var(--muted); font-size: .92rem; }
+.price-row span { overflow-wrap: anywhere; } .price-row b { flex: none; max-width: 60%; }

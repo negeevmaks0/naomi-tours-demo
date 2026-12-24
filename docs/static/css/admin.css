@@ -371,3 +371,7 @@ body.admin { --muted: #5b6672; }
   .price-edit-row label, .price-edit-row input { min-width: 0; }
   .photo-cover span { display: inline-block !important; }
 }
+
+.portrait-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.portrait-line img { width: 72px; height: 72px; border-radius: 50%; object-fit: cover; }
+.portrait-line label:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
