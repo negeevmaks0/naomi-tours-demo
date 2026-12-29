@@ -208,7 +208,10 @@ code { font: 500 14px/1.4 ui-monospace, Consolas, monospace; }
   .stack td:empty { display: none; }
   .stack td[data-label]::before { content: attr(data-label) " "; color: var(--muted); }
   .steps li { grid-template-columns: minmax(0, 1fr); }
-  .steps .btns > form:has(.primary) { order: -1; }
+  /* Главное решение во всю ширину, остальные под ним поровну. */
+  .steps .btns:has(.primary) { display: grid; grid-template-columns: 1fr 1fr; margin-top: 6px; }
+  .steps .btns > form:has(.primary) { order: -1; grid-column: 1 / -1; }
+  .steps .btns:has(.primary) .btn { width: 100%; padding-inline: 8px; }
   .form-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .fields > .w6 { grid-column: span 12; }
   .fields > .w4, .fields > .w3 { grid-column: span 6; }

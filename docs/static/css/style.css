@@ -277,6 +277,10 @@ p { margin: 0 0 1em; }
   content: ""; position: absolute; left: 10px; top: 24px; bottom: 2px; width: 2px; background: var(--sand-2);
 }
 .timeline li:last-child { padding-bottom: 0; }
+/* Выезд и возвращение: точки на линии, время крупнее текста */
+.stops li { color: #46515e; }
+.stops li:last-child::before { background: var(--accent); }
+.stops b { font-size: 1.08rem; color: var(--heading); white-space: nowrap; }
 .timeline h3 { margin-bottom: 4px; font-size: 1.05rem; }
 .timeline p { margin: 0; color: #46515e; }
 

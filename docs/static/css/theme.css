@@ -19,7 +19,7 @@ body.admin { --sand: #eef1f5; --line: #dfe4ea; --muted: #5b6672; }
 [data-theme="dark"] .nav-link.active { background: rgba(255,255,255,.14); }
 [data-theme="dark"] .band { background: linear-gradient(180deg, #151c25 0%, #10151c 100%); }
 [data-theme="dark"] .block-soft { background: #151c25; }
-[data-theme="dark"] .timeline p, [data-theme="dark"] .faq details p { color: #b8c2cd; }
+[data-theme="dark"] .timeline p, [data-theme="dark"] .stops li, [data-theme="dark"] .faq details p { color: #b8c2cd; }
 [data-theme="dark"] .feature-icon, [data-theme="dark"] .ico-extra, [data-theme="dark"] .notfound-icon { background: rgba(226,112,58,.16); }
 [data-theme="dark"] .chip-light { background: rgba(25, 33, 43, .92); }
 [data-theme="dark"] .chip-demo { background: rgba(226,112,58,.18); color: #ffb88f; }
