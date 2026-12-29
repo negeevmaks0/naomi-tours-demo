@@ -72,3 +72,4 @@ body.admin { --sand: #eef1f5; --line: #dfe4ea; --muted: #5b6672; }
 [data-theme="dark"] .panel-head a, [data-theme="dark"] .admin-notice a, [data-theme="dark"] .steps a { color: #7fb2ea; }
 [data-theme="dark"] body.admin { --muted: #97a3b0; }
 [data-theme="dark"] .tile.accent span { color: #e8c4b0; }
+[data-theme="dark"] .picker select { background: transparent; }

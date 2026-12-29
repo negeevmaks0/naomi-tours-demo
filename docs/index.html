@@ -9,7 +9,7 @@
   
   <link rel="canonical" href="https://negeevmaks0.github.io/naomi-tours-demo/">
   <meta property="og:url" content="https://negeevmaks0.github.io/naomi-tours-demo/">
-  <link rel="stylesheet" href="/naomi-tours-demo/static/css/style.css?v=1798576300">
+  <link rel="stylesheet" href="/naomi-tours-demo/static/css/style.css?v=1798580708">
   <link rel="icon" href="/naomi-tours-demo/static/favicon.svg" type="image/svg+xml">
   
   
@@ -20,7 +20,7 @@
   <meta property="og:description" content="Групповые поездки из Франкфурта и Майнца: Испания, Грузия, Франция. Заявка на тур — через Telegram.">
   <meta property="og:image" content="https://negeevmaks0.github.io/naomi-tours-demo/static/images/hero/mainz-bridge.jpg">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="/naomi-tours-demo/static/css/theme.css?v=1798576300">
+  <link rel="stylesheet" href="/naomi-tours-demo/static/css/theme.css?v=1798580708">
   <script>try{var t=localStorage.getItem("naomi-theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
   <script>function toggleTheme(){var d=document.documentElement,n=d.dataset.theme==="dark"?"light":"dark";d.dataset.theme=n;try{localStorage.setItem("naomi-theme",n)}catch(e){}}</script>
   
@@ -51,11 +51,38 @@
     <div class="hero-text">
       <h1>Групповые поездки из Франкфурта и Майнца</h1>
       <p class="hero-lead">Испания, Грузия, Франция — авиа- и автобусные туры.</p>
-      <div class="hero-actions">
-        <a class="btn btn-accent btn-lg" href="/naomi-tours-demo/tours">Выбрать тур <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/>
-</svg></a>
-        <a class="btn btn-glass btn-lg" href="/naomi-tours-demo/how">Как записаться</a>
-      </div>
+      
+      <form class="picker" id="picker" action="/naomi-tours-demo/tours" data-pairs='[["\u041f\u043e\u0440\u0442\u0443\u0433\u0430\u043b\u0438\u044f", "2027-01"], ["\u041f\u043e\u0440\u0442\u0443\u0433\u0430\u043b\u0438\u044f", "2027-01"], ["\u0418\u0441\u043f\u0430\u043d\u0438\u044f", "2027-03"], ["\u0413\u0440\u0443\u0437\u0438\u044f", "2027-03"], ["\u041d\u0438\u0434\u0435\u0440\u043b\u0430\u043d\u0434\u044b", "2027-04"], ["\u0414\u0430\u043d\u0438\u044f", "2027-04"], ["\u0424\u0440\u0430\u043d\u0446\u0438\u044f", "2027-06"], ["\u0425\u043e\u0440\u0432\u0430\u0442\u0438\u044f", "2027-06"], ["\u0418\u0441\u043f\u0430\u043d\u0438\u044f", "2027-06"], ["\u0418\u0441\u043f\u0430\u043d\u0438\u044f", "2027-07"]]'>
+        <label><span>Куда</span>
+          <select data-key="country"><option value="">Все страны</option><option value="Испания">Испания</option><option value="Португалия">Португалия</option><option value="Грузия">Грузия</option><option value="Дания">Дания</option><option value="Нидерланды">Нидерланды</option><option value="Франция">Франция</option><option value="Хорватия">Хорватия</option></select></label>
+        <label><span>Когда</span>
+          <select data-key="month"><option value="">Любой месяц</option><option value="2027-01">Январь 2027</option><option value="2027-03">Март 2027</option><option value="2027-04">Апрель 2027</option><option value="2027-06">Июнь 2027</option><option value="2027-07">Июль 2027</option></select></label>
+        <button class="btn btn-accent btn-lg" type="submit">Показать туры</button>
+      </form>
+      <script>
+      /* Подбор: страна и месяц без туров недоступны, на кнопке число найденных. Каталог читает выбор из адреса. */
+      (function () {
+        var form = document.getElementById('picker'), pairs = JSON.parse(form.dataset.pairs);
+        var place = form.querySelector('[data-key=country]'), month = form.querySelector('[data-key=month]'), button = form.querySelector('button');
+        function found(c, m) { return pairs.filter(function (p) { return (!c || p[0] === c) && (!m || p[1] === m); }).length; }
+        function word(n) { var d = n % 10, h = n % 100; return d === 1 && h !== 11 ? 'тур' : d > 1 && d < 5 && (h < 12 || h > 14) ? 'тура' : 'туров'; }
+        function update() {
+          Array.prototype.forEach.call(month.options, function (o) { o.disabled = !!o.value && !found(place.value, o.value); });
+          Array.prototype.forEach.call(place.options, function (o) { o.disabled = !!o.value && !found(o.value, month.value); });
+          var n = found(place.value, month.value);
+          button.textContent = 'Показать ' + n + ' ' + word(n);
+        }
+        form.addEventListener('change', update);
+        window.addEventListener('pageshow', update);
+        form.addEventListener('submit', function (e) {
+          e.preventDefault();
+          var hash = [place, month].filter(function (s) { return s.value; }).map(function (s) { return s.dataset.key + '=' + encodeURIComponent(s.value); }).join('&');
+          location.href = form.action + (hash ? '#' + hash : '');
+        });
+        update();
+      })();
+      </script>
+      
     </div>
     
     <a class="next-trip" href="/naomi-tours-demo/tours/lisbon_2027_01a">
