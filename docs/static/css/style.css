@@ -674,3 +674,9 @@ html:has(.page-tour) { scroll-padding-bottom: 112px; }
   .picker label + label { border-left: 0; border-top: 1px solid var(--line); }
   .picker .btn { margin: 8px 0 0; }
 }
+
+/* Фото на главной почти во весь экран, снизу выглядывают туры */
+@media (min-width: 900px) {
+  .page-home .hero { display: grid; min-height: clamp(520px, calc(100vh - 190px), 940px); }
+  .page-home .hero-inner { width: 100%; align-content: center; padding-top: 56px; padding-bottom: 56px; }
+}
